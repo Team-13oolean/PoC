@@ -1,0 +1,20 @@
+# Variabili d'ambiente e segreti
+.env
+.env.*
+!.env.example
+
+# Editor e IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Log
+*.log
+
+# Da completare con le regole specifiche del linguaggio scelto
