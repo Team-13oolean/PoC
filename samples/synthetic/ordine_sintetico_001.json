@@ -1,0 +1,30 @@
+{
+  "tenantId": "tenant-c001",
+  "metadata": {
+    "channel": "EMAIL",
+    "receivedAt": "2026-10-29T10:30:00Z",
+    "senderAddress": "acquisti@cliente-c001.example.com",
+    "subject": "Ordine materiale urgente reparto assemblaggio"
+  },
+  "customer": {
+    "companyName": "Organizzazione Cliente C001",
+    "vatNumber": "IT00000000001",
+    "contactPerson": "Referente Acquisti C001",
+    "contactPhone": "+390000000001"
+  },
+  "items": [
+    {
+      "itemCode": "PAN-MULT-18",
+      "rawDescription": "Pannelli multistrato 18mm 250x125",
+      "quantity": 25,
+      "unitOfMeasure": "PZ"
+    },
+    {
+      "itemCode": "VIT-TX-50",
+      "rawDescription": "Viti testa svasata Torx 5x50 conf. 500pz",
+      "quantity": 10,
+      "unitOfMeasure": "CF"
+    }
+  ],
+  "notes": "Consegna richiesta presso magazzino secondario."
+}

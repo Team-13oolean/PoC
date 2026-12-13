@@ -1,27 +1,9 @@
-# Esiti delle verifiche
+# Documentazione del PoC
 
-Questa cartella raccoglie le conclusioni del Proof of Concept: è la parte destinata
-a sopravvivere al codice, perché le scelte qui motivate guideranno lo sviluppo del MVP.
+Il codice del PoC verrà buttato; questa cartella invece raccoglie ciò che resta:
+le conclusioni che guideranno lo sviluppo del MVP.
 
-Per ogni scelta tecnologica creare un file `NNN-titolo.md` (es. `001-libreria-estrazione.md`)
-con la seguente struttura:
-
-```markdown
-# NNN – Titolo della decisione
-
-- **Modulo:** acquisizione | estrazione | interpretazione | integrazione-b2b
-- **Data:** AAAA-MM-GG
-- **Stato:** proposta | accettata | scartata
-
-## Contesto
-Quale problema dovevamo risolvere e con quali vincoli.
-
-## Alternative valutate
-Elenco delle opzioni considerate, con pro e contro.
-
-## Decisione
-L'opzione scelta e il motivo.
-
-## Evidenze
-Risultati delle prove (misure, esempi, link al codice o alle Pull Request).
-```
+- [`moduli/`](moduli/): una scheda per modulo con domanda da verificare, tecnologia ed esito.
+- [`decisioni/`](decisioni/): una scheda per ogni scelta tecnologica motivata
+  (partire dal modello [`000-modello.md`](decisioni/000-modello.md)).
+- [`REGISTRO_BUG_RISOLTI.md`](REGISTRO_BUG_RISOLTI.md): elenco dei bug corretti durante lo sviluppo.

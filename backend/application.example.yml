@@ -1,0 +1,11 @@
+# Modello di configurazione locale.
+# Copiarlo in 'backend/application-local.yml' (ignorato da Git), sostituire i segnaposto
+# e avviare con il profilo 'local':  ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+app:
+  ai:
+    base-url: http://localhost:11434/v1
+    model-name: qwen2.5:7b-instruct
+  integrazioni:
+    erp:
+      base-url: http://localhost:8089
+      api-key: INSERISCI_API_KEY_LOCALE

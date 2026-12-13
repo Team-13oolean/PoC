@@ -1,0 +1,47 @@
+# Servizi di supporto per lo sviluppo locale.
+# Avvio:  cd infrastructure && docker compose up -d   (poi attendere lo stato "healthy")
+# Le variabili si possono ridefinire in infrastructure/.env (vedi .env.example).
+services:
+  # Database relazionale PostgreSQL 16
+  app-db:
+    image: postgres:16-alpine
+    container_name: app-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-app_db}
+      POSTGRES_USER: ${DB_USER:-app_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-app_dev_secret}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-app_user} -d ${DB_NAME:-app_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Server SMTP locale: cattura le e-mail inviate dal backend (web UI su http://localhost:8025)
+  app-mailpit:
+    image: axllent/mailpit:latest
+    container_name: app-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    environment:
+      MP_MAX_MESSAGES: 1000
+
+  # Simulatore delle API REST esterne (anagrafica, servizio B2B) su http://localhost:8089
+  app-wiremock:
+    image: wiremock/wiremock:3.5.2
+    container_name: app-wiremock
+    restart: unless-stopped
+    ports:
+      - "8089:8080"
+    volumes:
+      - ./wiremock/mappings:/home/wiremock/mappings
+      - ./wiremock/__files:/home/wiremock/__files
+
+volumes:
+  pgdata:

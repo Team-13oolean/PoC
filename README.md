@@ -1,5 +1,7 @@
 # Proof of Concept – 13oolean
 
+[![CI](https://github.com/Team-13oolean/PoC/actions/workflows/ci.yml/badge.svg)](https://github.com/Team-13oolean/PoC/actions/workflows/ci.yml)
+
 Proof of Concept realizzato dal gruppo **13oolean** per il progetto didattico
 del corso di Ingegneria del Software (Università degli Studi di Padova, A.A. 2026/2027).
 
@@ -12,36 +14,62 @@ del corso di Ingegneria del Software (Università degli Studi di Padova, A.A. 20
 
 Il PoC verifica la fattibilità di ciascun modulo del sistema:
 
-| Modulo | Cosa verifichiamo | Tecnologia | Esito |
+| Modulo | Package | Cosa verifichiamo | Esito |
 |---|---|---|---|
-| [Acquisizione](acquisizione/) | Da definire | Da definire | ⏳ |
-| [Estrazione](estrazione/) | Da definire | Da definire | ⏳ |
-| [Interpretazione (LLM)](interpretazione/) | Da definire | Da definire | ⏳ |
-| [Integrazione B2B](integrazione-b2b/) | Da definire | Da definire | ⏳ |
+| [Acquisizione](docs/moduli/acquisizione.md) | `io.app.ingestion` | Da definire | ⏳ |
+| [Estrazione](docs/moduli/estrazione.md) | `io.app.extraction` | Da definire | ⏳ |
+| [Interpretazione (LLM)](docs/moduli/interpretazione.md) | `io.app.interpretation` | Da definire | ⏳ |
+| [Integrazione B2B](docs/moduli/integrazione-b2b.md) | `io.app.integration` | Da definire | ⏳ |
 
 Legenda esito: ⏳ in corso · ✅ verificato · ❌ scartato
 
+## Stack tecnologico
+
+Java 21 · Spring Boot 3.3 · Maven · PostgreSQL 16 · Ollama (`qwen2.5:7b-instruct`) ·
+Docker Compose (PostgreSQL, Mailpit, WireMock) · JUnit 5 / Mockito · GitHub Actions.
+Ambiente di sviluppo: WSL2 con Ubuntu 24.04 LTS (dettagli in [CONTRIBUTING.md](CONTRIBUTING.md)).
+
 ## Struttura del repository
 
-- `acquisizione/`, `estrazione/`, `interpretazione/`, `integrazione-b2b/`: un modulo per cartella, ciascuno con il proprio README
-- `docs/`: esiti delle verifiche e motivazioni delle scelte tecnologiche
-- `.github/`: pipeline di integrazione continua e modelli per issue e Pull Request
+```
+├── backend/          Applicazione Spring Boot (package io.app, un sotto-package per modulo)
+├── infrastructure/   Servizi di supporto in Docker Compose e mapping WireMock
+├── samples/          Dati sintetici per test e prove
+├── data/             Cartella locale per gli allegati grezzi (contenuto ignorato da Git)
+├── scripts/          Script di controllo (anti-segreti)
+├── docs/             Schede dei moduli, decisioni tecnologiche, registro dei bug
+└── .github/          Pipeline CI e modelli per issue e Pull Request
+```
 
-## Requisiti e avvio
+## Avvio
 
-_Da completare una volta definito lo stack tecnologico._
+Prerequisiti: ambiente descritto in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Le variabili d'ambiente necessarie sono elencate in [`.env.example`](.env.example):
-copiarlo in un file `.env` e compilarlo con i propri valori. Il file `.env` non va mai committato.
+```bash
+# 1. Servizi di supporto: attendere lo stato "healthy"
+cd infrastructure
+docker compose up -d
+docker compose ps
+
+# 2. Ollama con il modello locale
+ollama pull qwen2.5:7b-instruct
+
+# 3. Backend su http://localhost:8080
+cd ../backend
+./mvnw spring-boot:run
+```
+
+Per compilare ed eseguire i test: `cd backend && ./mvnw verify`.
 
 ## Come contribuire
 
-_Da completare con la definizione del workflow di sviluppo (branch, Pull Request, convenzioni)._
+Branch, Pull Request, convenzioni di commit e di codice sono descritti in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentazione
 
-La documentazione di progetto si trova nel repository
-[Documentazione](https://github.com/Team-13oolean/Documentazione).
+- Esiti del PoC: [`docs/`](docs/)
+- Documentazione di progetto: repository [Documentazione](https://github.com/Team-13oolean/Documentazione)
 
 ## Team
 

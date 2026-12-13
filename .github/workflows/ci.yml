@@ -1,0 +1,61 @@
+# Pipeline di Continuous Integration: a ogni Pull Request verso main (e a ogni push su main)
+# verifica l'assenza di segreti, la validità dei dati sintetici e compila ed esegue i test del backend.
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+# Se arrivano nuovi commit sulla stessa PR, annulla l'esecuzione precedente
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-check:
+    name: Controlli di sicurezza
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout del repository
+        uses: actions/checkout@v4
+
+      - name: Verifica assenza segreti
+        run: bash scripts/verify_no_secrets.sh
+
+      - name: Validazione sintattica dei JSON sintetici e dei mapping WireMock
+        run: |
+          shopt -s nullglob
+          for f in samples/synthetic/*.json infrastructure/wiremock/mappings/*.json; do
+            echo "Validazione JSON: $f"
+            jq empty "$f"
+          done
+
+      - name: Validazione di docker-compose.yml
+        run: docker compose -f infrastructure/docker-compose.yml config -q
+
+  backend:
+    name: Build e test backend
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout del repository
+        uses: actions/checkout@v4
+
+      - name: Installazione di Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Compilazione ed esecuzione dei test
+        run: |
+          chmod +x mvnw
+          ./mvnw -B verify

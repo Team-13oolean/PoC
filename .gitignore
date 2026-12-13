@@ -1,20 +1,63 @@
-# Variabili d'ambiente e segreti
-.env
-.env.*
-!.env.example
-
-# Editor e IDE
-.vscode/
-.idea/
-*.swp
-*~
-
-# Sistema operativo
+# --- 1. File di sistema operativo ed editor/IDE ---
 .DS_Store
 Thumbs.db
 desktop.ini
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*~
 
-# Log
+# --- 2. Backend: Java, Maven e Spring Boot ---
+target/
+*.class
+*.jar
+*.war
+!**/wrapper/maven-wrapper.jar
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+
+# --- 3. Frontend: Angular, TypeScript e Node.js ---
+node_modules/
+dist/
+.angular/
+out-tsc/
+npm-debug.log*
+
+# --- 4. Modelli AI locali, pesi neurali e cache Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.bin
+*.gguf
+*.safetensors
+*.onnx
+
+# --- 5. Log e cartelle temporanee ---
 *.log
+logs/
+temp/
+tmp/
 
-# Da completare con le regole specifiche del linguaggio scelto
+# --- 6. Segreti, credenziali e configurazioni locali ---
+.env
+*.env
+*.env.local
+!*example.env
+!*.env.example
+*application-local.yml
+*application-local.yaml
+*application-local.properties
+secrets/
+*.pem
+*.key
+*.p12
+*.enc
+
+# --- 7. Allegati grezzi e dati riservati ---
+data/real/
+data/incoming_raw/*
+!data/incoming_raw/.gitkeep

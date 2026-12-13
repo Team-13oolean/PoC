@@ -1,0 +1,26 @@
+# Configurazione del backend. Ogni valore sensibile o dipendente dall'ambiente
+# si legge da una variabile d'ambiente, con un valore di default per lo sviluppo locale:
+# ${VARIABILE:default}. Non inserire mai credenziali reali in questo file.
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: poc-backend
+  threads:
+    virtual:
+      # Virtual Threads di Java 21 per gestire molte richieste concorrenti
+      enabled: true
+
+app:
+  ai:
+    # Endpoint OpenAI-compatibile di Ollama: modello sostituibile senza ricompilare
+    base-url: ${AI_BASE_URL:http://localhost:11434/v1}
+    api-key: ${AI_API_KEY:ollama-local}
+    model-name: ${AI_MODEL_NAME:qwen2.5:7b-instruct}
+    temperature: 0.0
+  integrazioni:
+    erp:
+      # Di default punta a WireMock, che simula il servizio B2B
+      base-url: ${ERP_BASE_URL:http://localhost:8089}
+      api-key: ${ERP_API_KEY:dev-mock-api-key}

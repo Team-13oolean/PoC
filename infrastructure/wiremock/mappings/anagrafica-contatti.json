@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/api/v1/anagrafica/contatti",
+    "queryParameters": {
+      "email": {
+        "equalTo": "ordini@cliente-c001.example.com"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "codiceCliente": "CLI-001",
+      "denominazione": "Organizzazione Cliente C001",
+      "localita": "Sede Operativa Nord",
+      "attivo": true,
+      "tenantId": "tenant-demo"
+    }
+  }
+}
