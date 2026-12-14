@@ -2,7 +2,7 @@
 name: Verifica tecnologica
 about: Attività del PoC che verifica un'ipotesi tecnologica su un modulo
 title: "[PoC] "
-labels: verifica
+labels: "Type: Code"
 ---
 
 ### Modulo

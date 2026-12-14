@@ -2,7 +2,7 @@
 name: Segnalazione bug
 about: Segnala un difetto riproducibile in uno dei moduli
 title: "[BUG] "
-labels: bug
+labels: Fix
 ---
 
 ### Modulo coinvolto
