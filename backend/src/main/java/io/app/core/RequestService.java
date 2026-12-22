@@ -16,7 +16,7 @@ import java.util.UUID;
 public interface RequestService {
 
     /**
-     * Registra una richiesta in stato RECEIVED e pubblica {@link RequestReceived}.
+     * Registra una richiesta in stato RICEVUTA e pubblica {@link RequestReceived}.
      *
      * @return l'ID della nuova richiesta, oppure vuoto se il messaggio era già registrato
      *         (stesso canale e stesso ID del messaggio): in quel caso non viene pubblicato nulla
@@ -31,24 +31,24 @@ public interface RequestService {
     /** Passaggi di una richiesta, dal più vecchio. */
     List<RequestLogEntry> history(UUID requestId);
 
-    /** Passa a EXTRACTED e pubblica {@link RequestExtracted}. */
+    /** Passa a ESTRATTA e pubblica {@link RequestExtracted}. */
     void markExtracted(UUID requestId, String extractedText);
 
-    /** Passa a INTERPRETED e pubblica {@link RequestInterpreted}. */
+    /** Passa a INTERPRETATA e pubblica {@link RequestInterpreted}. */
     void markInterpreted(UUID requestId, String orderJson);
 
-    /** Passa a VALIDATED e pubblica {@link RequestValidated}. */
+    /** Passa a VALIDATA e pubblica {@link RequestValidated}. */
     void markValidated(UUID requestId);
 
-    /** Passa a FORWARDED. */
+    /** Passa a INOLTRATA. */
     void markForwarded(UUID requestId);
 
     /**
-     * Passa a FAILED. Ammesso fino a INTERPRETED: per gli errori di inoltro si usa
+     * Passa a NON_RIUSCITA. Ammesso fino a INTERPRETATA: per gli errori di inoltro si usa
      * {@link #markForwardingFailed}.
      */
     void markFailed(UUID requestId, String reason);
 
-    /** Passa a FORWARDING_FAILED: l'ordine resta salvato e l'inoltro si può ritentare. */
+    /** Passa a INOLTRO_FALLITO: l'ordine resta salvato e l'inoltro si può ritentare. */
     void markForwardingFailed(UUID requestId, String reason);
 }

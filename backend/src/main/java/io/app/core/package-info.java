@@ -22,7 +22,7 @@
  * @TransactionalEventListener
  * void on(RequestReceived event) {
  *     Request request = requests.find(event.requestId());
- *     if (request.status() != RequestStatus.RECEIVED || request.channel() != Channel.EMAIL) {
+ *     if (request.status() != RequestStatus.RICEVUTA || request.channel() != Channel.EMAIL) {
  *         return;
  *     }
  *     String text;

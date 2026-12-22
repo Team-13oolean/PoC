@@ -1,12 +1,12 @@
 package io.app.core;
 
-import static io.app.core.RequestStatus.EXTRACTED;
-import static io.app.core.RequestStatus.FAILED;
-import static io.app.core.RequestStatus.FORWARDED;
-import static io.app.core.RequestStatus.FORWARDING_FAILED;
-import static io.app.core.RequestStatus.INTERPRETED;
-import static io.app.core.RequestStatus.RECEIVED;
-import static io.app.core.RequestStatus.VALIDATED;
+import static io.app.core.RequestStatus.ESTRATTA;
+import static io.app.core.RequestStatus.INOLTRATA;
+import static io.app.core.RequestStatus.INOLTRO_FALLITO;
+import static io.app.core.RequestStatus.INTERPRETATA;
+import static io.app.core.RequestStatus.NON_RIUSCITA;
+import static io.app.core.RequestStatus.RICEVUTA;
+import static io.app.core.RequestStatus.VALIDATA;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
@@ -17,35 +17,35 @@ class RequestStatusTest {
 
     @Test
     void followsTheNormalPath() {
-        assertThat(RECEIVED.canMoveTo(EXTRACTED)).isTrue();
-        assertThat(EXTRACTED.canMoveTo(INTERPRETED)).isTrue();
-        assertThat(INTERPRETED.canMoveTo(VALIDATED)).isTrue();
-        assertThat(VALIDATED.canMoveTo(FORWARDED)).isTrue();
+        assertThat(RICEVUTA.canMoveTo(ESTRATTA)).isTrue();
+        assertThat(ESTRATTA.canMoveTo(INTERPRETATA)).isTrue();
+        assertThat(INTERPRETATA.canMoveTo(VALIDATA)).isTrue();
+        assertThat(VALIDATA.canMoveTo(INOLTRATA)).isTrue();
     }
 
     @Test
     void rejectsSkippedAndRepeatedSteps() {
-        assertThat(RECEIVED.canMoveTo(FORWARDED)).isFalse();
-        assertThat(EXTRACTED.canMoveTo(VALIDATED)).isFalse();
-        assertThat(EXTRACTED.canMoveTo(EXTRACTED)).isFalse();
+        assertThat(RICEVUTA.canMoveTo(INOLTRATA)).isFalse();
+        assertThat(ESTRATTA.canMoveTo(VALIDATA)).isFalse();
+        assertThat(ESTRATTA.canMoveTo(ESTRATTA)).isFalse();
     }
 
     @ParameterizedTest
-    @EnumSource(names = {"RECEIVED", "EXTRACTED", "INTERPRETED"})
+    @EnumSource(names = {"RICEVUTA", "ESTRATTA", "INTERPRETATA"})
     void processingErrorsEndInFailed(RequestStatus status) {
-        assertThat(status.canMoveTo(FAILED)).isTrue();
+        assertThat(status.canMoveTo(NON_RIUSCITA)).isTrue();
     }
 
     @Test
     void forwardingCanBeRetried() {
-        assertThat(VALIDATED.canMoveTo(FORWARDING_FAILED)).isTrue();
-        assertThat(FORWARDING_FAILED.canMoveTo(FORWARDING_FAILED)).isTrue();
-        assertThat(FORWARDING_FAILED.canMoveTo(FORWARDED)).isTrue();
-        assertThat(FORWARDING_FAILED.isFinal()).isFalse();
+        assertThat(VALIDATA.canMoveTo(INOLTRO_FALLITO)).isTrue();
+        assertThat(INOLTRO_FALLITO.canMoveTo(INOLTRO_FALLITO)).isTrue();
+        assertThat(INOLTRO_FALLITO.canMoveTo(INOLTRATA)).isTrue();
+        assertThat(INOLTRO_FALLITO.isFinal()).isFalse();
     }
 
     @ParameterizedTest
-    @EnumSource(names = {"FORWARDED", "FAILED"})
+    @EnumSource(names = {"INOLTRATA", "NON_RIUSCITA"})
     void finalStatesHaveNoWayOut(RequestStatus status) {
         assertThat(status.isFinal()).isTrue();
     }

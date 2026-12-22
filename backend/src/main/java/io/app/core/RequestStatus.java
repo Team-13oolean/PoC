@@ -5,23 +5,23 @@ import java.util.Set;
 
 /** Stato di una richiesta e passaggi ammessi. */
 public enum RequestStatus {
-    RECEIVED,
-    EXTRACTED,
-    INTERPRETED,
-    VALIDATED,
-    FORWARDED,
-    FAILED,
-    FORWARDING_FAILED;
+    RICEVUTA,
+    ESTRATTA,
+    INTERPRETATA,
+    VALIDATA,
+    INOLTRATA,
+    NON_RIUSCITA,
+    INOLTRO_FALLITO;
 
     /** Stati raggiungibili da questo. */
     public Set<RequestStatus> allowedNext() {
         return switch (this) {
-            case RECEIVED -> EnumSet.of(EXTRACTED, FAILED);
-            case EXTRACTED -> EnumSet.of(INTERPRETED, FAILED);
-            case INTERPRETED -> EnumSet.of(VALIDATED, FAILED);
+            case RICEVUTA -> EnumSet.of(ESTRATTA, NON_RIUSCITA);
+            case ESTRATTA -> EnumSet.of(INTERPRETATA, NON_RIUSCITA);
+            case INTERPRETATA -> EnumSet.of(VALIDATA, NON_RIUSCITA);
             // Un nuovo tentativo di inoltro può riuscire o fallire di nuovo
-            case VALIDATED, FORWARDING_FAILED -> EnumSet.of(FORWARDED, FORWARDING_FAILED);
-            case FORWARDED, FAILED -> EnumSet.noneOf(RequestStatus.class);
+            case VALIDATA, INOLTRO_FALLITO -> EnumSet.of(INOLTRATA, INOLTRO_FALLITO);
+            case INOLTRATA, NON_RIUSCITA -> EnumSet.noneOf(RequestStatus.class);
         };
     }
 
