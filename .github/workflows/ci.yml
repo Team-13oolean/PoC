@@ -1,5 +1,6 @@
 # Pipeline di Continuous Integration: a ogni Pull Request verso main (e a ogni push su main)
-# verifica l'assenza di segreti, la validità dei dati sintetici e compila ed esegue i test del backend.
+# verifica l'assenza di segreti, la validità dei dati sintetici, compila ed esegue i test
+# del backend e misura la copertura del codice con JaCoCo.
 name: CI
 
 on:
@@ -59,3 +60,65 @@ jobs:
         run: |
           chmod +x mvnw
           ./mvnw -B verify
+
+      - name: Riepilogo copertura del codice (JaCoCo)
+        if: always()
+        run: |
+          CSV="target/site/jacoco/jacoco.csv"
+          if [ ! -f "$CSV" ]; then
+            echo "Report JaCoCo non trovato ($CSV)."
+            exit 0
+          fi
+          SUMMARY=$(awk -F',' '
+            function fmt(cov, miss) {
+              tot = cov + miss
+              if (tot == 0) return "0 / 0 (N/D)"
+              return sprintf("%d / %d (%.1f%%)", cov, tot, (cov * 100.0) / tot)
+            }
+            NR > 1 {
+              im += $4; ic += $5
+              bm += $6; bc += $7
+              lm += $8; lc += $9
+              mm += $12; mc += $13
+              pkg = ($2 == "" ? "(default)" : $2)
+              p_lm[pkg] += $8; p_lc[pkg] += $9
+              p_bm[pkg] += $6; p_bc[pkg] += $7
+              pkgs[pkg] = 1
+            }
+            END {
+              print "### Copertura del codice (JaCoCo)"
+              print ""
+              print "| Metrica | Coperti / Totali |"
+              print "|---|---|"
+              printf "| **Righe** | %s |\n", fmt(lc, lm)
+              printf "| **Branch** | %s |\n", fmt(bc, bm)
+              printf "| **Istruzioni** | %s |\n", fmt(ic, im)
+              printf "| **Metodi** | %s |\n", fmt(mc, mm)
+              print ""
+              print "<details><summary>Dettaglio per package</summary>"
+              print ""
+              print "| Package | Righe | Branch |"
+              print "|---|---|---|"
+              for (p in pkgs) {
+                printf "| `%s` | %s | %s |\n", p, fmt(p_lc[p], p_lm[p]), fmt(p_bc[p], p_bm[p])
+              }
+              print ""
+              print "</details>"
+            }
+          ' "$CSV")
+          echo "$SUMMARY"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            echo "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Caricamento report test e copertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-coverage-report
+          path: |
+            backend/target/site/jacoco/
+            backend/target/surefire-reports/
+            backend/target/failsafe-reports/
+          if-no-files-found: ignore
+          retention-days: 14
