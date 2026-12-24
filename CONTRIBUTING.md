@@ -104,6 +104,27 @@ Esempi: `feat(extraction): estrazione del testo da PDF con PDFBox`,
 - La configurazione si legge da `application.yml` tramite variabili d'ambiente
   (`${VARIABILE:default}`): niente valori sensibili nel codice.
 
+## Test e copertura del codice
+
+I test del backend sono suddivisi per tipologia tramite convenzione sul nome del file e tag JUnit 5:
+
+| Tipologia | Nome file / Tag | Strumenti | Esecuzione |
+|---|---|---|---|
+| Test di unità | `*Test.java`, `*Tests.java` | JUnit 5, Mockito, AssertJ | `./mvnw test` |
+| Test di integrazione | `*IT.java` | Spring Boot Test, Testcontainers (PostgreSQL), WireMock | `./mvnw verify` |
+| Test con LLM locale reale | `@Tag("local-llm")` | Ollama attivo in locale (`qwen2.5:7b-instruct`) | `./mvnw verify -Plocal-llm` |
+
+- I test marcati con `@Tag("local-llm")` sono esclusi di default da `./mvnw test`, `./mvnw verify`
+  e dalla pipeline CI, perché richiedono Ollama con il modello caricato sulla macchina locale.
+- La copertura del codice è misurata automaticamente con **JaCoCo** durante `./mvnw test` (sola
+  copertura unitaria) e `./mvnw verify` (copertura combinata unità + integrazione):
+  - report HTML locale in `backend/target/site/jacoco/index.html` (oltre a `jacoco.xml` e `jacoco.csv`);
+  - le soglie minime bloccanti sono configurabili in `backend/pom.xml` tramite le proprietà
+    `jacoco.line.minimum` e `jacoco.branch.minimum` (impostate inizialmente a `0.00` e sovrascrivibili
+    da terminale, ad esempio `./mvnw verify -Djacoco.line.minimum=0.70`);
+  - nella CI di GitHub Actions il riepilogo compare nel *Summary* del job e il report HTML completo è
+    scaricabile dagli *Artifacts* della run (`backend-test-coverage-report`).
+
 ## Segreti e dati
 
 - Mai committare credenziali, chiavi API o dati reali di clienti.
@@ -121,8 +142,17 @@ Esempi: `feat(extraction): estrazione del testo da PDF con PDFBox`,
 # Avviare i servizi di supporto (PostgreSQL, Mailpit, WireMock) e verificarli
 cd infrastructure && docker compose up -d && ./check-stack.sh
 
-# Compilare ed eseguire i test del backend (lo stesso comando della CI)
+# Eseguire i soli test di unità e generare il report JaCoCo locale
+cd backend && ./mvnw test
+
+# Compilare, eseguire test di unità e di integrazione e verificare la copertura (lo stesso comando della CI)
 cd backend && ./mvnw verify
+
+# Eseguire anche i test con LLM locale reale (@Tag("local-llm"), richiede Ollama attivo)
+cd backend && ./mvnw verify -Plocal-llm
+
+# Verificare il rispetto di una soglia minima personalizzata di copertura righe (es. 70%)
+cd backend && ./mvnw verify -Djacoco.line.minimum=0.70
 
 # Avviare il backend
 cd backend && ./mvnw spring-boot:run
