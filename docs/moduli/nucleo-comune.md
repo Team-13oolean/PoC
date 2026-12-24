@@ -70,7 +70,7 @@ La Validazione produce da uno a tre esiti, anche due dello stesso tipo (ordine d
 | `FORWARDED` | inviato all'applicativo | Integrazione |
 | `FORWARDING_FAILED` | invio non riuscito | Integrazione |
 
-`NewOutcome` rifiuta un esito `VALIDATED` senza JSON, un esito `ALTRO` con JSON e gli stati di
+`NewOutcome` rifiuta un esito `VALIDATED` senza JSON, un esito `OTHER` con JSON e gli stati di
 inoltro.
 
 Lo stato della richiesta riassume quelli degli esiti (`RequestStatus.fromOutcomes`). Vale il primo
@@ -118,9 +118,9 @@ non fa parte del PoC.
 
 ```java
 requests.markValidated(requestId, List.of(
-        new NewOutcome(OutcomeType.ORDINE, OutcomeStatus.VALIDATED, orderJson,
+        new NewOutcome(OutcomeType.ORDER, OutcomeStatus.VALIDATED, orderJson,
                 List.of(), List.of()),
-        new NewOutcome(OutcomeType.ASSISTENZA, OutcomeStatus.NEEDS_REVIEW, supportJson,
+        new NewOutcome(OutcomeType.SUPPORT, OutcomeStatus.NEEDS_REVIEW, supportJson,
                 List.of(new OutcomeError("riferimentoOrdine", null, "MANCANTE",
                         "Manca il numero d'ordine", null)),
                 List.of())));
@@ -148,7 +148,7 @@ for (Outcome outcome : requests.find(requestId).outcomes()) {
 - **Anonimizzazione:** nessuna issue del PoC la copre. Il core riceve il testo già anonimizzato e
   non conserva la corrispondenza tra segnaposto e valori originali.
 - **ID del cliente:** chi sviluppa l'Acquisizione (#3, #8) deve ricavarlo dall'anagrafica.
-- **Messaggi `ALTRO`:** per ora `NEEDS_REVIEW`; il gruppo deve decidere se scartarli.
+- **Messaggi `OTHER`:** per ora `NEEDS_REVIEW`; il gruppo deve decidere se scartarli.
 - **Formato dell'ordine:** `samples/synthetic/ordine_sintetico_001.json` è cambiato (riguarda #6,
   #7 e #15).
 

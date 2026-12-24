@@ -1,6 +1,6 @@
 {
   "idRichiesta": "REQ-001",
-  "tipo": "ORDINE",
+  "tipo": "ORDER",
   "cliente": "CLI-001",
   "righe": [
     {

@@ -6,7 +6,7 @@ import java.util.Objects;
 /**
  * Un esito prodotto dalla Validazione, ancora da salvare: l'ID lo assegna il core.
  *
- * @param json     JSON finale, {@code null} per ALTRO e quando non ci sono dati utili
+ * @param json     JSON finale, {@code null} per OTHER e quando non ci sono dati utili
  * @param errors   problemi trovati, lista vuota se non ce ne sono
  * @param warnings avvisi: non cambiano lo stato
  */
@@ -28,8 +28,8 @@ public record NewOutcome(
         if (status == OutcomeStatus.VALIDATED && json == null) {
             throw new IllegalArgumentException("Un esito VALIDATED richiede il JSON");
         }
-        if (type == OutcomeType.ALTRO && json != null) {
-            throw new IllegalArgumentException("Un esito ALTRO non ha JSON");
+        if (type == OutcomeType.OTHER && json != null) {
+            throw new IllegalArgumentException("Un esito OTHER non ha JSON");
         }
     }
 }

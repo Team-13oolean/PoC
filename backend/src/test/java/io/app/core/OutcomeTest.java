@@ -14,22 +14,22 @@ class OutcomeTest {
 
     @Test
     void aValidOutcomeNeedsTheJson() {
-        assertThatThrownBy(() -> outcome(OutcomeType.ORDINE, OutcomeStatus.VALIDATED, null))
+        assertThatThrownBy(() -> outcome(OutcomeType.ORDER, OutcomeStatus.VALIDATED, null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void otherMessagesHaveNoJson() {
-        assertThatThrownBy(() -> outcome(OutcomeType.ALTRO, OutcomeStatus.NEEDS_REVIEW, "{}"))
+        assertThatThrownBy(() -> outcome(OutcomeType.OTHER, OutcomeStatus.NEEDS_REVIEW, "{}"))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatCode(() -> outcome(OutcomeType.ALTRO, OutcomeStatus.NEEDS_REVIEW, null))
+        assertThatCode(() -> outcome(OutcomeType.OTHER, OutcomeStatus.NEEDS_REVIEW, null))
                 .doesNotThrowAnyException();
     }
 
     @ParameterizedTest
     @EnumSource(names = {"FORWARDED", "FORWARDING_FAILED"})
     void validationCannotProduceForwardingStates(OutcomeStatus status) {
-        assertThatThrownBy(() -> outcome(OutcomeType.ORDINE, status, "{}"))
+        assertThatThrownBy(() -> outcome(OutcomeType.ORDER, status, "{}"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -51,7 +51,7 @@ class OutcomeTest {
     }
 
     private static Outcome saved(OutcomeStatus status, int attempts) {
-        return new Outcome(UUID.randomUUID(), OutcomeType.ORDINE, status, "{}", List.of(), List.of(),
+        return new Outcome(UUID.randomUUID(), OutcomeType.ORDER, status, "{}", List.of(), List.of(),
                 null, attempts);
     }
 

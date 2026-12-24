@@ -6,7 +6,7 @@ import java.util.UUID;
 /**
  * Un esito salvato. Una richiesta ne ha da uno a tre, anche due dello stesso tipo (ordine diviso).
  *
- * @param json               JSON finale, {@code null} per ALTRO e quando non ci sono dati utili
+ * @param json               JSON finale, {@code null} per OTHER e quando non ci sono dati utili
  * @param forwardingError    motivo dell'ultimo inoltro fallito, {@code null} se non è mai successo
  * @param forwardingAttempts invii già tentati, riusciti o no
  */

@@ -1,6 +1,6 @@
 {
   "idRichiesta": "REQ-002",
-  "tipo": "ASSISTENZA",
+  "tipo": "SUPPORT",
   "cliente": "CLI-001",
   "oggetto": "Merce danneggiata",
   "descrizione": "5 pezzi dell'ordine 4567 arrivati rotti",
