@@ -2,6 +2,6 @@ package io.app.core;
 
 import java.util.UUID;
 
-/** Richiesta con ordine interpretato (INTERPRETATA). */
+/** Richiesta interpretata (INTERPRETATA), da validare. */
 public record RequestInterpreted(UUID requestId) {
 }

@@ -9,8 +9,13 @@
  * register        -&gt; RequestReceived    -&gt; estrazione
  * markExtracted   -&gt; RequestExtracted   -&gt; interpretazione
  * markInterpreted -&gt; RequestInterpreted -&gt; validazione
- * markValidated   -&gt; RequestValidated   -&gt; integrazione B2B
+ * markValidated   -&gt; RequestValidated   -&gt; integrazione B2B (se un esito è VALIDATA)
+ * retryForwarding -&gt; RequestValidated   -&gt; integrazione B2B (nuovo tentativo)
  * </pre>
+ *
+ * <p>La Validazione produce da uno a tre {@linkplain io.app.core.Outcome esiti}, ciascuno con il suo
+ * stato, e l'inoltro si segna esito per esito. La guida completa è in
+ * {@code docs/moduli/nucleo-comune.md}.
  *
  * <p>Esempio di aggancio di un modulo. Lo stesso evento può arrivare due volte (ripresa di una
  * richiesta) e può riguardare più componenti (PDF e vocali), quindi prima si controllano stato e

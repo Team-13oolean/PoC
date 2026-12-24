@@ -2,6 +2,6 @@ package io.app.core;
 
 import java.util.UUID;
 
-/** Richiesta con ordine validato (VALIDATA). */
+/** C'è qualcosa da inoltrare: un esito è VALIDATA, appena prodotto o rimesso in coda. */
 public record RequestValidated(UUID requestId) {
 }
