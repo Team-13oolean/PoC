@@ -19,6 +19,34 @@ app:
     api-key: ${AI_API_KEY:ollama-local}
     model-name: ${AI_MODEL_NAME:qwen2.5:7b-instruct}
     temperature: 0.0
+    timeout: ${AI_TIMEOUT:120s}
+    # Tentativi totali per chiamata: si riprova solo per errori tecnici
+    max-attempts: ${AI_MAX_ATTEMPTS:3}
+  validation:
+    # Esito dei messaggi che non sono né ordini né assistenza: DA_VERIFICARE o NON_RIUSCITA
+    other-outcome: ${VALIDATION_OTHER_OUTCOME:DA_VERIFICARE}
+    item-code:
+      # Formato provvisorio, applicato dopo aver tolto spazi e separatori: "ab 123" -> AB-123
+      format: "^([A-Z]{2})([0-9]{3})$"
+      output: "$1-$2"
+    known-units: [pz, pezzi, pezzo, scatole, scatola, confezioni, confezione, kg, m, metri]
+    # Parole che confermano una quantità. Se accanto al numero c'è una parola che manca, la riga va in
+    # DA_VERIFICARE e l'errore la riporta. Non aggiungere parole che cambiano il senso del numero:
+    # "da" ("confezioni da 10"), "circa", "per"
+    words-before-quantity: [vorrei, vorremmo, voglio, vogliamo, desidero, desideriamo, richiedo,
+      richiediamo, serve, servono, servirebbe, servirebbero, occorre, occorrono, manda, mandami,
+      mandaci, mandi, mandate, mandatemi, mandateci, mandare, mandarmi, mandarci, invia,
+      inviami, inviaci, inviate, inviatemi, inviateci, inviare, inviarmi, inviarci, spedisci,
+      spediscimi, spediscici, spedite, speditemi, spediteci, spedire, spedirmi, spedirci,
+      ordino, ordiniamo, ordinare, acquistare, prendo, prendiamo, aggiungi, aggiungete,
+      aggiungere, e, ed, poi, anche, inoltre, anzi, allora, pure, quantità, quantita, qta, qtà,
+      tà, pz, pezzi, kg, ordine di, bisogno di, totale di, quantità di]
+    words-after-quantity: [e, ed, poi, grazie, entro, urgente, urgenti, cod, codice, codici, art,
+      articolo, articoli, vite, viti]
+    # Parole che introducono un numero d'ordine nelle richieste di assistenza
+    order-words: [ordine, ordini, ord, ordinazione, commessa]
+    # Segnaposto dell'anonimizzazione accettato come indirizzo di spedizione
+    address-placeholder: "\\[INDIRIZZO_[0-9]+]"
   integrazioni:
     erp:
       # Di default punta a WireMock, che simula il servizio B2B

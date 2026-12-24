@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ordine validato",
+  "type": "object",
+  "required": ["idRichiesta", "tipo", "cliente", "righe"],
+  "additionalProperties": false,
+  "properties": {
+    "idRichiesta": { "$ref": "#/$defs/testo" },
+    "tipo": { "const": "ORDINE" },
+    "cliente": { "$ref": "#/$defs/testo" },
+    "righe": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/riga" }
+    },
+    "spedizione": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "indirizzo": { "$ref": "#/$defs/testoFacoltativo" }
+      }
+    }
+  },
+  "$defs": {
+    "testo": {
+      "description": "Testo obbligatorio: né null né di soli spazi",
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "testoFacoltativo": {
+      "description": "Null oppure un testo non vuoto",
+      "type": ["string", "null"],
+      "pattern": "\\S"
+    },
+    "riga": {
+      "type": "object",
+      "required": ["codiceArticolo", "quantita", "testoOrigine"],
+      "additionalProperties": false,
+      "properties": {
+        "codiceArticolo": { "$ref": "#/$defs/testo" },
+        "quantita": { "type": "integer", "minimum": 1 },
+        "unitaMisura": { "$ref": "#/$defs/testoFacoltativo" },
+        "testoOrigine": { "$ref": "#/$defs/testo" },
+        "descrizione": { "$ref": "#/$defs/testoFacoltativo" }
+      }
+    }
+  }
+}

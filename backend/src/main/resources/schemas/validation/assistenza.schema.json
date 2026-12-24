@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Richiesta di assistenza validata",
+  "type": "object",
+  "required": ["idRichiesta", "tipo", "cliente", "oggetto", "descrizione", "riferimentoOrdine"],
+  "additionalProperties": false,
+  "properties": {
+    "idRichiesta": { "$ref": "#/$defs/testo" },
+    "tipo": { "const": "ASSISTENZA" },
+    "cliente": { "$ref": "#/$defs/testo" },
+    "oggetto": { "$ref": "#/$defs/testo" },
+    "descrizione": { "$ref": "#/$defs/testo" },
+    "riferimentoOrdine": { "$ref": "#/$defs/testo" },
+    "codiceArticolo": { "$ref": "#/$defs/testoFacoltativo" }
+  },
+  "$defs": {
+    "testo": {
+      "description": "Testo obbligatorio: né null né di soli spazi",
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "testoFacoltativo": {
+      "description": "Null oppure un testo non vuoto",
+      "type": ["string", "null"],
+      "pattern": "\\S"
+    }
+  }
+}
