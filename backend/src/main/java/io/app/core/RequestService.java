@@ -17,7 +17,7 @@ import java.util.UUID;
 public interface RequestService {
 
     /**
-     * Registra una richiesta in stato RICEVUTA e pubblica {@link RequestReceived}.
+     * Registra una richiesta in stato RECEIVED e pubblica {@link RequestReceived}.
      *
      * @return l'ID della nuova richiesta, oppure vuoto se il messaggio era già registrato
      *         (stesso canale e stesso ID del messaggio): in quel caso non viene pubblicato nulla
@@ -32,11 +32,11 @@ public interface RequestService {
     /** Passaggi di una richiesta, dal più vecchio. */
     List<RequestLogEntry> history(UUID requestId);
 
-    /** Passa a ESTRATTA e pubblica {@link RequestExtracted}. Il testo è già anonimizzato. */
+    /** Passa a EXTRACTED e pubblica {@link RequestExtracted}. Il testo è già anonimizzato. */
     void markExtracted(UUID requestId, String extractedText);
 
     /**
-     * Salva il risultato dell'Interpretazione, passa a INTERPRETATA e pubblica
+     * Salva il risultato dell'Interpretazione, passa a INTERPRETED e pubblica
      * {@link RequestInterpreted}. Su una richiesta già interpretata o validata è una
      * rielaborazione: sostituisce il risultato ed elimina gli esiti precedenti. Non è ammessa se per
      * un esito è già stato tentato l'inoltro.
@@ -45,7 +45,7 @@ public interface RequestService {
 
     /**
      * Salva gli esiti, da uno a tre, al posto dei precedenti. La richiesta passa allo stato dato da
-     * {@link RequestStatus#fromOutcomes}; se è VALIDATA pubblica {@link RequestValidated}.
+     * {@link RequestStatus#fromOutcomes}; se è VALIDATED pubblica {@link RequestValidated}.
      *
      * @throws IllegalArgumentException se gli esiti sono zero o più di tre
      */
@@ -60,14 +60,14 @@ public interface RequestService {
     void markForwarded(UUID requestId, UUID outcomeId);
 
     /**
-     * Passa l'intera richiesta a NON_RIUSCITA. Ammesso fino a INTERPRETATA: per gli errori di
+     * Passa l'intera richiesta a FAILED. Ammesso fino a INTERPRETED: per gli errori di
      * inoltro si usa {@link #markForwardingFailed}.
      */
     void markFailed(UUID requestId, String reason);
 
     /**
      * Segna fallito l'inoltro di un esito, conta il tentativo e passa la richiesta a
-     * INOLTRO_FALLITO. L'esito resta salvato e si ritenta con {@link #retryForwarding}.
+     * FORWARDING_FAILED. L'esito resta salvato e si ritenta con {@link #retryForwarding}.
      *
      * @throws IllegalArgumentException   se la richiesta non ha quell'esito
      * @throws InvalidTransitionException se quell'esito non è da inoltrare
@@ -75,7 +75,7 @@ public interface RequestService {
     void markForwardingFailed(UUID requestId, UUID outcomeId, String reason);
 
     /**
-     * Nuovo tentativo di inoltro: riporta a VALIDATA gli esiti INOLTRO_FALLITO che hanno ancora
+     * Nuovo tentativo di inoltro: riporta a VALIDATED gli esiti FORWARDING_FAILED che hanno ancora
      * tentativi (vedi {@link Outcome#canBeRetried}), ricalcola lo stato della richiesta e pubblica
      * {@link RequestValidated}, così l'integrazione li invia di nuovo. Contatore e motivo restano.
      *

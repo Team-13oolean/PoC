@@ -2,6 +2,6 @@ package io.app.core;
 
 import java.util.UUID;
 
-/** Richiesta registrata (RICEVUTA). */
+/** Richiesta registrata (RECEIVED). */
 public record RequestReceived(UUID requestId) {
 }

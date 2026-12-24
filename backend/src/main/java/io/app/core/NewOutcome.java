@@ -22,11 +22,11 @@ public record NewOutcome(
         Objects.requireNonNull(status, "status");
         errors = List.copyOf(errors);
         warnings = List.copyOf(warnings);
-        if (status == OutcomeStatus.INOLTRATA || status == OutcomeStatus.INOLTRO_FALLITO) {
+        if (status == OutcomeStatus.FORWARDED || status == OutcomeStatus.FORWARDING_FAILED) {
             throw new IllegalArgumentException("La Validazione non può produrre un esito " + status);
         }
-        if (status == OutcomeStatus.VALIDATA && json == null) {
-            throw new IllegalArgumentException("Un esito VALIDATA richiede il JSON");
+        if (status == OutcomeStatus.VALIDATED && json == null) {
+            throw new IllegalArgumentException("Un esito VALIDATED richiede il JSON");
         }
         if (type == OutcomeType.ALTRO && json != null) {
             throw new IllegalArgumentException("Un esito ALTRO non ha JSON");

@@ -11,8 +11,8 @@ import java.util.UUID;
  *                           all'LLM
  * @param failureReason      motivo passato a {@code markFailed}, altrimenti {@code null}: i problemi
  *                           dei singoli esiti stanno in {@code outcomes}
- * @param extractedText      testo estratto e già anonimizzato, {@code null} prima di ESTRATTA
- * @param interpretationJson risultato dell'Interpretazione, {@code null} prima di INTERPRETATA
+ * @param extractedText      testo estratto e già anonimizzato, {@code null} prima di EXTRACTED
+ * @param interpretationJson risultato dell'Interpretazione, {@code null} prima di INTERPRETED
  * @param outcomes           esiti della Validazione, lista vuota finché non ci sono
  */
 public record Request(

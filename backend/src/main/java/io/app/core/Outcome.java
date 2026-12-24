@@ -22,11 +22,11 @@ public record Outcome(
 
     /**
      * Vero se l'inoltro è fallito e restano tentativi. Raggiunto il massimo, l'esito resta
-     * INOLTRO_FALLITO e il sistema non lo ritenta più da solo.
+     * FORWARDING_FAILED e il sistema non lo ritenta più da solo.
      *
      * @param maxAttempts massimo di invii, compreso il primo
      */
     public boolean canBeRetried(int maxAttempts) {
-        return status == OutcomeStatus.INOLTRO_FALLITO && forwardingAttempts < maxAttempts;
+        return status == OutcomeStatus.FORWARDING_FAILED && forwardingAttempts < maxAttempts;
     }
 }

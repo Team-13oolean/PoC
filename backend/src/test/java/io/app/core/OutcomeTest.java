@@ -14,20 +14,20 @@ class OutcomeTest {
 
     @Test
     void aValidOutcomeNeedsTheJson() {
-        assertThatThrownBy(() -> outcome(OutcomeType.ORDINE, OutcomeStatus.VALIDATA, null))
+        assertThatThrownBy(() -> outcome(OutcomeType.ORDINE, OutcomeStatus.VALIDATED, null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void otherMessagesHaveNoJson() {
-        assertThatThrownBy(() -> outcome(OutcomeType.ALTRO, OutcomeStatus.DA_VERIFICARE, "{}"))
+        assertThatThrownBy(() -> outcome(OutcomeType.ALTRO, OutcomeStatus.NEEDS_REVIEW, "{}"))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatCode(() -> outcome(OutcomeType.ALTRO, OutcomeStatus.DA_VERIFICARE, null))
+        assertThatCode(() -> outcome(OutcomeType.ALTRO, OutcomeStatus.NEEDS_REVIEW, null))
                 .doesNotThrowAnyException();
     }
 
     @ParameterizedTest
-    @EnumSource(names = {"INOLTRATA", "INOLTRO_FALLITO"})
+    @EnumSource(names = {"FORWARDED", "FORWARDING_FAILED"})
     void validationCannotProduceForwardingStates(OutcomeStatus status) {
         assertThatThrownBy(() -> outcome(OutcomeType.ORDINE, status, "{}"))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -35,19 +35,19 @@ class OutcomeTest {
 
     @Test
     void onlyValidOutcomesAreForwarded() {
-        assertThat(OutcomeStatus.VALIDATA.canBeForwarded()).isTrue();
-        assertThat(OutcomeStatus.INOLTRO_FALLITO.canBeForwarded()).isFalse();
-        assertThat(OutcomeStatus.DA_VERIFICARE.canBeForwarded()).isFalse();
-        assertThat(OutcomeStatus.NON_RIUSCITA.canBeForwarded()).isFalse();
-        assertThat(OutcomeStatus.INOLTRATA.canBeForwarded()).isFalse();
+        assertThat(OutcomeStatus.VALIDATED.canBeForwarded()).isTrue();
+        assertThat(OutcomeStatus.FORWARDING_FAILED.canBeForwarded()).isFalse();
+        assertThat(OutcomeStatus.NEEDS_REVIEW.canBeForwarded()).isFalse();
+        assertThat(OutcomeStatus.FAILED.canBeForwarded()).isFalse();
+        assertThat(OutcomeStatus.FORWARDED.canBeForwarded()).isFalse();
     }
 
     @Test
     void retriesStopAtTheMaximum() {
-        assertThat(saved(OutcomeStatus.INOLTRO_FALLITO, 2).canBeRetried(3)).isTrue();
-        assertThat(saved(OutcomeStatus.INOLTRO_FALLITO, 3).canBeRetried(3)).isFalse();
-        assertThat(saved(OutcomeStatus.VALIDATA, 0).canBeRetried(3)).isFalse();
-        assertThat(saved(OutcomeStatus.DA_VERIFICARE, 0).canBeRetried(3)).isFalse();
+        assertThat(saved(OutcomeStatus.FORWARDING_FAILED, 2).canBeRetried(3)).isTrue();
+        assertThat(saved(OutcomeStatus.FORWARDING_FAILED, 3).canBeRetried(3)).isFalse();
+        assertThat(saved(OutcomeStatus.VALIDATED, 0).canBeRetried(3)).isFalse();
+        assertThat(saved(OutcomeStatus.NEEDS_REVIEW, 0).canBeRetried(3)).isFalse();
     }
 
     private static Outcome saved(OutcomeStatus status, int attempts) {

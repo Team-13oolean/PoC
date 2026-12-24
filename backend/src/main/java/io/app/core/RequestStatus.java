@@ -9,49 +9,49 @@ import java.util.Set;
  * singoli esiti (vedi {@link #fromOutcomes}).
  */
 public enum RequestStatus {
-    RICEVUTA,
-    ESTRATTA,
-    INTERPRETATA,
-    VALIDATA,
-    DA_VERIFICARE,
-    INOLTRATA,
-    NON_RIUSCITA,
-    INOLTRO_FALLITO;
+    RECEIVED,
+    EXTRACTED,
+    INTERPRETED,
+    VALIDATED,
+    NEEDS_REVIEW,
+    FORWARDED,
+    FAILED,
+    FORWARDING_FAILED;
 
     /** Stato che riassume gli esiti: vale il primo caso presente, nell'ordine in cui è scritto. */
     public static RequestStatus fromOutcomes(Collection<OutcomeStatus> outcomes) {
         if (outcomes.isEmpty()) {
             throw new IllegalArgumentException("Serve almeno un esito");
         }
-        if (outcomes.contains(OutcomeStatus.INOLTRO_FALLITO)) {
-            return INOLTRO_FALLITO;
+        if (outcomes.contains(OutcomeStatus.FORWARDING_FAILED)) {
+            return FORWARDING_FAILED;
         }
-        if (outcomes.contains(OutcomeStatus.VALIDATA)) {
-            return VALIDATA;
+        if (outcomes.contains(OutcomeStatus.VALIDATED)) {
+            return VALIDATED;
         }
-        if (outcomes.contains(OutcomeStatus.INOLTRATA)) {
-            return INOLTRATA;
+        if (outcomes.contains(OutcomeStatus.FORWARDED)) {
+            return FORWARDED;
         }
-        if (outcomes.contains(OutcomeStatus.DA_VERIFICARE)) {
-            return DA_VERIFICARE;
+        if (outcomes.contains(OutcomeStatus.NEEDS_REVIEW)) {
+            return NEEDS_REVIEW;
         }
-        return NON_RIUSCITA;
+        return FAILED;
     }
 
     /** Stati raggiungibili da questo. */
     public Set<RequestStatus> allowedNext() {
         return switch (this) {
-            case RICEVUTA -> EnumSet.of(ESTRATTA, NON_RIUSCITA);
-            case ESTRATTA -> EnumSet.of(INTERPRETATA, NON_RIUSCITA);
-            // Tornare a INTERPRETATA è una rielaborazione: il nuovo risultato sostituisce il vecchio
-            case INTERPRETATA -> EnumSet.of(INTERPRETATA, VALIDATA, DA_VERIFICARE, NON_RIUSCITA);
-            case DA_VERIFICARE -> EnumSet.of(INTERPRETATA);
-            // Resta VALIDATA se, inoltrato un esito, ne rimangono altri da inviare
-            case VALIDATA -> EnumSet.of(VALIDATA, INTERPRETATA, INOLTRATA, INOLTRO_FALLITO);
-            // Per ritentare si torna VALIDATA. Resta INOLTRO_FALLITO se si invia un altro esito
+            case RECEIVED -> EnumSet.of(EXTRACTED, FAILED);
+            case EXTRACTED -> EnumSet.of(INTERPRETED, FAILED);
+            // Tornare a INTERPRETED è una rielaborazione: il nuovo risultato sostituisce il vecchio
+            case INTERPRETED -> EnumSet.of(INTERPRETED, VALIDATED, NEEDS_REVIEW, FAILED);
+            case NEEDS_REVIEW -> EnumSet.of(INTERPRETED);
+            // Resta VALIDATED se, inoltrato un esito, ne rimangono altri da inviare
+            case VALIDATED -> EnumSet.of(VALIDATED, INTERPRETED, FORWARDED, FORWARDING_FAILED);
+            // Per ritentare si torna VALIDATED. Resta FORWARDING_FAILED se si invia un altro esito
             // mentre uno è ancora fallito
-            case INOLTRO_FALLITO -> EnumSet.of(VALIDATA, INOLTRO_FALLITO);
-            case INOLTRATA, NON_RIUSCITA -> EnumSet.noneOf(RequestStatus.class);
+            case FORWARDING_FAILED -> EnumSet.of(VALIDATED, FORWARDING_FAILED);
+            case FORWARDED, FAILED -> EnumSet.noneOf(RequestStatus.class);
         };
     }
 
@@ -60,7 +60,7 @@ public enum RequestStatus {
     }
 
     /**
-     * Vero se da questo stato non si va più avanti. DA_VERIFICARE non è finale perché si può
+     * Vero se da questo stato non si va più avanti. NEEDS_REVIEW non è finale perché si può
      * rielaborare, ma la pipeline non lo riprende da sola.
      */
     public boolean isFinal() {

@@ -9,7 +9,7 @@
  * register        -&gt; RequestReceived    -&gt; estrazione
  * markExtracted   -&gt; RequestExtracted   -&gt; interpretazione
  * markInterpreted -&gt; RequestInterpreted -&gt; validazione
- * markValidated   -&gt; RequestValidated   -&gt; integrazione B2B (se un esito è VALIDATA)
+ * markValidated   -&gt; RequestValidated   -&gt; integrazione B2B (se un esito è VALIDATED)
  * retryForwarding -&gt; RequestValidated   -&gt; integrazione B2B (nuovo tentativo)
  * </pre>
  *
@@ -27,7 +27,7 @@
  * @TransactionalEventListener
  * void on(RequestReceived event) {
  *     Request request = requests.find(event.requestId());
- *     if (request.status() != RequestStatus.RICEVUTA || request.channel() != Channel.EMAIL) {
+ *     if (request.status() != RequestStatus.RECEIVED || request.channel() != Channel.EMAIL) {
  *         return;
  *     }
  *     String text;
