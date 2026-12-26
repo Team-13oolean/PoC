@@ -24,3 +24,5 @@ app:
       # Di default punta a WireMock, che simula il servizio B2B
       base-url: ${ERP_BASE_URL:http://localhost:8089}
       api-key: ${ERP_API_KEY:dev-mock-api-key}
+      # Invii per ogni esito, compreso il primo: poi la richiesta resta FORWARDING_FAILED
+      max-tentativi-inoltro: ${ERP_MAX_ATTEMPTS:3}
