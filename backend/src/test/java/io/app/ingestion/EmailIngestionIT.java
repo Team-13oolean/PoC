@@ -135,6 +135,8 @@ class EmailIngestionIT {
         registry.add("app.ingestion.mail.password", () -> MAIL_AUTH);
         registry.add("app.ingestion.mail.initial-delay", () -> "PT0.1S");
         registry.add("app.ingestion.mail.poll-interval", () -> "PT0.15S");
+        registry.add("app.ingestion.mail.connect-timeout", () -> "1s");
+        registry.add("app.ingestion.mail.read-timeout", () -> "1s");
         registry.add("app.ingestion.anagrafica.base-url", () -> wireMock.baseUrl());
     }
 
@@ -295,16 +297,21 @@ class EmailIngestionIT {
     void acquiresValidEmailsEvenWhenMailboxContainsMalformedFromHeader() throws Exception {
         byte[] pdfBytes = Files.readAllBytes(Path.of("..", "samples", "synthetic", "ordine_sintetico_001.pdf"));
 
-        // 1. Caso IMAP (scheduler automatico): messaggio #1 con From malformato seguito da e-mail valida
+        // 1. Caso IMAP su casella dedicata (evita interferenze con lo scheduler in background tra test)
+        String imapAddress = "imap-malformed@azienda.example.com";
+        String imapUserLogin = "aira_imap_malformed";
+        GreenMailUser imapUser = greenMail.setUser(imapAddress, imapUserLogin, MAIL_AUTH);
+
         String malformedImapId = "<ti1-malformed-imap@cliente.example.com>";
         String validImapId = "<ti1-after-malformed-imap@cliente-c001.example.com>";
 
         MimeMessage malformedImap = buildMalformedFromMessage(malformedImapId);
         assertThatThrownBy(malformedImap::getFrom).isInstanceOf(AddressException.class);
-        greenMail.getUserManager().getUserByEmail(MAILBOX_ADDRESS).deliver(malformedImap);
+        imapUser.deliver(malformedImap);
 
-        sendEmailWithAttachment(
+        sendEmailWithAttachmentTo(
                 SENDER_C001,
+                imapAddress,
                 "Ordine valido dopo e-mail malformata (IMAP)",
                 "Questo messaggio deve essere acquisito normalmente.",
                 validImapId,
@@ -312,7 +319,27 @@ class EmailIngestionIT {
                 "application/pdf",
                 pdfBytes);
 
-        awaitUntil(Duration.ofSeconds(5), () -> findByMessageId(validImapId).isPresent());
+        EmailIngestionProperties imapProps = new EmailIngestionProperties(
+                true,
+                "imap",
+                "127.0.0.1",
+                greenMail.getImap().getPort(),
+                imapUserLogin,
+                MAIL_AUTH,
+                "INBOX",
+                Duration.ofSeconds(1),
+                Duration.ofSeconds(5),
+                Duration.ofSeconds(5),
+                Duration.ofSeconds(5),
+                10 * 1024 * 1024,
+                List.of("application/pdf"));
+        EmailIngestionService imapService = new EmailIngestionService(
+                new JakartaEmailMailboxClient(imapProps, new MimeEmailParser(imapProps, Clock.systemUTC())),
+                customerDirectoryClient,
+                requestService);
+
+        assertThat(imapService.pollMailbox()).isEqualTo(1);
+        assertThat(imapService.pollMailbox()).isEqualTo(0);
 
         Request savedImap = findByMessageId(validImapId).orElseThrow();
         assertThat(savedImap.status()).isEqualTo(RequestStatus.RECEIVED);
