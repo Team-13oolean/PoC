@@ -13,6 +13,9 @@ spring:
       enabled: true
 
 app:
+  core:
+    # Allegati ricevuti. Il percorso relativo parte dalla cartella di avvio (di solito backend/)
+    cartella-allegati: ${ATTACHMENTS_DIR:../data/incoming_raw}
   ai:
     # Endpoint OpenAI-compatibile di Ollama: modello sostituibile senza ricompilare
     base-url: ${AI_BASE_URL:http://localhost:11434/v1}

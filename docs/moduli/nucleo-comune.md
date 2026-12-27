@@ -4,8 +4,9 @@ Conserva le richieste, ne tiene lo stato e avvisa il modulo successivo. Gli altr
 solo tramite `RequestService` e non si chiamano mai tra loro.
 
 - **Package:** `io.app.core` (in `backend/src/main/java/io/app/core/`)
-- **A che punto è:** è definito il contratto. Mancano l'implementazione di `RequestService` e il
-  database (#2) e lo scheduler (#13).
+- **A che punto è:** funziona con le richieste in memoria (`RequestServiceImpl`): si perdono al
+  riavvio. Mancano il database (#2), che la sostituirà senza cambiare `RequestService`, e lo
+  scheduler (#13).
 
 ## Stati di una richiesta
 
@@ -85,6 +86,16 @@ caso presente:
 Una richiesta `FORWARDED` può quindi avere ancora esiti `NEEDS_REVIEW`: per trovarli si guardano
 gli esiti, non solo lo stato.
 
+## Allegati
+
+`register` salva i file prima di registrare la richiesta, in `data/incoming_raw/<ID richiesta>/`
+(ignorata da Git) con i nomi `1.pdf`, `2.ogg`... Il nome originale resta in `Attachment.fileName()`, il
+file si legge da `Attachment.path()`. Se un file non si salva, `register` lancia un'eccezione e il
+messaggio non risulta registrato: l'Acquisizione lo segna come letto solo dopo `register`.
+
+La cartella si cambia con `app.core.cartella-allegati` (variabile `ATTACHMENTS_DIR`). Il valore
+predefinito vale avviando da `backend/`; da un'altra cartella va indicato un percorso assoluto.
+
 ## Tentativi di inoltro
 
 Ogni esito conta i propri invii in `forwardingAttempts`. Il massimo, compreso il primo, è
@@ -145,6 +156,7 @@ for (Outcome outcome : requests.find(requestId).outcomes()) {
 
 ## Punti aperti
 
+- **Allegati:** sono salvati in chiaro, mentre l'Analisi dei Requisiti chiede di cifrarli (R59-F-O).
 - **Anonimizzazione:** nessuna issue del PoC la copre. Il core riceve il testo già anonimizzato e
   non conserva la corrispondenza tra segnaposto e valori originali.
 - **ID del cliente:** chi sviluppa l'Acquisizione (#3, #8) deve ricavarlo dall'anagrafica.

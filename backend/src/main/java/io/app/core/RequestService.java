@@ -44,7 +44,8 @@ public interface RequestService {
     void markInterpreted(UUID requestId, String interpretationJson);
 
     /**
-     * Salva gli esiti, da uno a tre, al posto dei precedenti. La richiesta passa allo stato dato da
+     * Salva gli esiti, da uno a tre. Ammesso solo da INTERPRETED: per sostituire degli esiti si
+     * ripassa da {@link #markInterpreted}. La richiesta passa allo stato dato da
      * {@link RequestStatus#fromOutcomes}; se è VALIDATED pubblica {@link RequestValidated}.
      *
      * @throws IllegalArgumentException se gli esiti sono zero o più di tre
