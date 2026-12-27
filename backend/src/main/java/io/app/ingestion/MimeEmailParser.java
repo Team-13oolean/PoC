@@ -69,6 +69,12 @@ public class MimeEmailParser {
     private String extractSender(MimeMessage message) throws MessagingException {
         Address[] from = message.getFrom();
         if (from == null || from.length == 0 || from[0] == null) {
+            String rawFrom = message.getHeader("From", ",");
+            if (rawFrom != null && !rawFrom.isBlank()) {
+                from = InternetAddress.parseHeader(rawFrom, true);
+            }
+        }
+        if (from == null || from.length == 0 || from[0] == null) {
             return UNKNOWN_SENDER;
         }
         Address first = from[0];

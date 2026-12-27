@@ -2,10 +2,12 @@ package io.app.ingestion;
 
 import jakarta.mail.Flags;
 import jakarta.mail.Folder;
+import jakarta.mail.FolderClosedException;
 import jakarta.mail.Message;
 import jakarta.mail.MessagingException;
 import jakarta.mail.Session;
 import jakarta.mail.Store;
+import jakarta.mail.StoreClosedException;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.search.FlagTerm;
 import java.util.Objects;
@@ -37,7 +39,7 @@ public class JakartaEmailMailboxClient implements EmailMailboxClient {
         Store store = null;
         Folder folder = null;
         try {
-            store = session.getStore(properties.protocol());
+            store = openStore(session);
             store.connect(
                     properties.host(),
                     properties.port(),
@@ -52,10 +54,21 @@ public class JakartaEmailMailboxClient implements EmailMailboxClient {
                 if (!(message instanceof MimeMessage mimeMessage)) {
                     continue;
                 }
-                IncomingEmail email = parser.parse(mimeMessage);
-                consumer.accept(email);
-                if (properties.isImap() && writable) {
-                    message.setFlag(Flags.Flag.SEEN, true);
+                try {
+                    IncomingEmail email = parser.parse(mimeMessage);
+                    consumer.accept(email);
+                    if (properties.isImap() && writable) {
+                        message.setFlag(Flags.Flag.SEEN, true);
+                    }
+                } catch (FolderClosedException | StoreClosedException e) {
+                    throw e;
+                } catch (MessagingException | RuntimeException e) {
+                    log.warn(
+                            "Errore durante l'elaborazione del messaggio e-mail #{} (messageId={}): "
+                                    + "passaggio al messaggio successivo",
+                            message.getMessageNumber(),
+                            safeMessageId(mimeMessage),
+                            e);
                 }
             }
         } catch (MessagingException e) {
@@ -68,6 +81,10 @@ public class JakartaEmailMailboxClient implements EmailMailboxClient {
             closeQuietly(folder);
             closeQuietly(store);
         }
+    }
+
+    Store openStore(Session session) throws MessagingException {
+        return session.getStore(properties.protocol());
     }
 
     private Properties buildMailProperties() {
@@ -110,6 +127,15 @@ public class JakartaEmailMailboxClient implements EmailMailboxClient {
             return folder.search(new FlagTerm(new Flags(Flags.Flag.SEEN), false));
         }
         return folder.getMessages();
+    }
+
+    private static String safeMessageId(MimeMessage message) {
+        try {
+            String id = message.getMessageID();
+            return (id != null && !id.isBlank()) ? id.strip() : "n/d";
+        } catch (MessagingException ignored) {
+            return "n/d";
+        }
     }
 
     private static void closeQuietly(Folder folder) {

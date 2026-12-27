@@ -55,7 +55,7 @@ convivere senza conflitti con il futuro canale WhatsApp (#8) nello stesso packag
 | Classe | Ruolo |
 |---|---|
 | `EmailPollingScheduler` | Esegue il polling periodico a ritardo fisso; risolve `RequestService` via `ObjectProvider` senza bloccare l'avvio finché `#2` non fornisce il bean DB. |
-| `JakartaEmailMailboxClient` | Gestisce connessione IMAP/IMAPS (`FlagTerm` sui non letti + marcatura `SEEN`) e POP3/POP3S (`READ_ONLY`, compatibile con Mailpit locale). |
+| `JakartaEmailMailboxClient` | Gestisce connessione IMAP/IMAPS (`FlagTerm` sui non letti + marcatura `SEEN`) e POP3/POP3S (`READ_ONLY`, compatibile con Mailpit locale), isolando eventuali singoli messaggi malformati senza bloccare i successivi. |
 | `MimeEmailParser` | Estrae mittente, `Message-ID` (con fallback SHA-256 deterministico se assente), oggetto, testo (`text/plain` o fallback HTML) e valida formato/dimensione degli allegati. |
 | `HttpCustomerDirectoryClient` | Implementa `CustomerDirectoryClient` interrogando `GET /api/v1/anagrafica/contatti?email=...` (riusabile ed estendibile anche dal canale WhatsApp `#8`). |
 | `EmailRequestMapper` | Converte `IncomingEmail` in `io.app.core.NewRequest` e isola la composizione temporanea di `subject` + `bodyText` dentro `content`. |
@@ -90,6 +90,7 @@ I test nel package `io.app.ingestion` verificano:
   in stato `RECEIVED` e risoluzione cliente, scarto duplicati (in sessione e nel core) con log,
   marcatura `FAILED` su allegati non supportati o illeggibili, resilienza e ripresa dopo errore di
   accesso alla casella;
+- **`JakartaEmailMailboxClientTest`**: gestione per singolo messaggio degli errori MIME (`AddressException` su intestazione `From` malformata senza bloccare i messaggi successivi), propagazione di `FolderClosedException` come `MailboxAccessException` e fallback IMAP `READ_ONLY`;
 - **`MimeEmailParserTest`**: parsing `multipart/mixed`, `multipart/alternative`, fallback HTML,
   inferenza `application/pdf` da `application/octet-stream`, controlli su formato/dimensione/vuoto
   e `Message-ID` sintetico di fallback;

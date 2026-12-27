@@ -6,8 +6,10 @@ import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
+import com.icegreen.greenmail.user.GreenMailUser;
 import com.icegreen.greenmail.util.GreenMail;
 import com.icegreen.greenmail.util.ServerSetup;
 import com.icegreen.greenmail.util.ServerSetupTest;
@@ -27,6 +29,7 @@ import jakarta.mail.Message;
 import jakarta.mail.MessagingException;
 import jakarta.mail.Session;
 import jakarta.mail.Transport;
+import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeBodyPart;
 import jakarta.mail.internet.MimeMessage;
@@ -57,6 +60,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.context.event.EventListener;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -287,6 +291,96 @@ class EmailIngestionIT {
         assertThat(eventCollector.receivedIds().stream().filter(saved.id()::equals).count()).isEqualTo(1);
     }
 
+    @Test
+    void acquiresValidEmailsEvenWhenMailboxContainsMalformedFromHeader() throws Exception {
+        byte[] pdfBytes = Files.readAllBytes(Path.of("..", "samples", "synthetic", "ordine_sintetico_001.pdf"));
+
+        // 1. Caso IMAP (scheduler automatico): messaggio #1 con From malformato seguito da e-mail valida
+        String malformedImapId = "<ti1-malformed-imap@cliente.example.com>";
+        String validImapId = "<ti1-after-malformed-imap@cliente-c001.example.com>";
+
+        MimeMessage malformedImap = buildMalformedFromMessage(malformedImapId);
+        assertThatThrownBy(malformedImap::getFrom).isInstanceOf(AddressException.class);
+        greenMail.getUserManager().getUserByEmail(MAILBOX_ADDRESS).deliver(malformedImap);
+
+        sendEmailWithAttachment(
+                SENDER_C001,
+                "Ordine valido dopo e-mail malformata (IMAP)",
+                "Questo messaggio deve essere acquisito normalmente.",
+                validImapId,
+                "ordine_sintetico_001.pdf",
+                "application/pdf",
+                pdfBytes);
+
+        awaitUntil(Duration.ofSeconds(5), () -> findByMessageId(validImapId).isPresent());
+
+        Request savedImap = findByMessageId(validImapId).orElseThrow();
+        assertThat(savedImap.status()).isEqualTo(RequestStatus.RECEIVED);
+        assertThat(savedImap.customerId()).isEqualTo("CLI-001");
+        assertThat(findByMessageId(malformedImapId)).isEmpty();
+        assertThat(eventCollector.receivedIds().stream().filter(savedImap.id()::equals).count()).isEqualTo(1);
+
+        // 2. Caso POP3 (come Mailpit in locale): il messaggio #1 malformato resta in testa tra i cicli
+        String pop3Address = "pop3-malformed@azienda.example.com";
+        String pop3UserLogin = "aira_pop3_malformed";
+        GreenMailUser pop3User = greenMail.setUser(pop3Address, pop3UserLogin, MAIL_AUTH);
+
+        String malformedPop3Id = "<ti1-malformed-pop3@cliente.example.com>";
+        String validPop3Id = "<ti1-after-malformed-pop3@cliente-c001.example.com>";
+
+        MimeMessage malformedPop3 = buildMalformedFromMessage(malformedPop3Id);
+        assertThatThrownBy(malformedPop3::getFrom).isInstanceOf(AddressException.class);
+        pop3User.deliver(malformedPop3);
+
+        sendEmailWithAttachmentTo(
+                SENDER_C001,
+                pop3Address,
+                "Ordine valido dopo e-mail malformata (POP3)",
+                "Anche con POP3 il messaggio malformato non deve bloccare i successivi.",
+                validPop3Id,
+                "ordine_sintetico_001.pdf",
+                "application/pdf",
+                pdfBytes);
+
+        EmailIngestionProperties pop3Props = new EmailIngestionProperties(
+                true,
+                "pop3",
+                "127.0.0.1",
+                greenMail.getPop3().getPort(),
+                pop3UserLogin,
+                MAIL_AUTH,
+                "INBOX",
+                Duration.ofSeconds(1),
+                Duration.ofSeconds(5),
+                Duration.ofSeconds(5),
+                Duration.ofSeconds(5),
+                10 * 1024 * 1024,
+                List.of("application/pdf"));
+        EmailIngestionService pop3Service = new EmailIngestionService(
+                new JakartaEmailMailboxClient(pop3Props, new MimeEmailParser(pop3Props, Clock.systemUTC())),
+                customerDirectoryClient,
+                requestService);
+
+        assertThat(pop3Service.pollMailbox()).isEqualTo(1);
+        assertThat(pop3Service.pollMailbox()).isEqualTo(0);
+
+        Request savedPop3 = findByMessageId(validPop3Id).orElseThrow();
+        assertThat(savedPop3.status()).isEqualTo(RequestStatus.RECEIVED);
+        assertThat(savedPop3.customerId()).isEqualTo("CLI-001");
+        assertThat(findByMessageId(malformedPop3Id)).isEmpty();
+        assertThat(eventCollector.receivedIds().stream().filter(savedPop3.id()::equals).count()).isEqualTo(1);
+    }
+
+    private static MimeMessage buildMalformedFromMessage(String messageId) throws Exception {
+        MimeMessage malformed = new MimeMessage(Session.getInstance(new Properties()));
+        malformed.setHeader("From", "mittente malformato <@@>");
+        malformed.setSubject("Messaggio con From malformato", "UTF-8");
+        malformed.setText("Corpo non elaborabile per header From invalido.", "UTF-8");
+        malformed.saveChanges();
+        malformed.setHeader("Message-ID", messageId);
+        return malformed;
+    }
+
     private Optional<Request> findByMessageId(String messageId) {
         return requestService.findAll().stream()
                 .filter(request -> messageId.equals(request.externalMessageId()))
@@ -362,6 +456,7 @@ class EmailIngestionIT {
     static class CoreStubConfig {
 
         @Bean
+        @Primary
         InMemoryRequestService inMemoryRequestService(ApplicationEventPublisher publisher) {
             return new InMemoryRequestService(publisher);
         }
