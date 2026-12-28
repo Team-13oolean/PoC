@@ -24,6 +24,7 @@
         <!-- Override di Testcontainers (1.19.8 in Spring Boot 3.3.5) per compatibilità con Docker Engine 29+ (API >= 1.40) -->
         <testcontainers.version>1.21.4</testcontainers.version>
         <wiremock.version>3.9.2</wiremock.version>
+        <greenmail.version>2.1.8</greenmail.version>
         <!-- Soglie minime di copertura (da 0.00 a 1.00): inizialmente 0.00 durante lo
              sviluppo dei moduli del PoC, modificabili qui o da riga di comando (-Djacoco.line.minimum=0.70) -->
         <jacoco.line.minimum>0.00</jacoco.line.minimum>
@@ -50,6 +51,12 @@
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-tx</artifactId>
+        </dependency>
+
+        <!-- Client Jakarta Mail / Angus Mail per la lettura delle caselle IMAP/IMAPS e POP3/POP3S -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
 
         <!-- Test: JUnit 5, Mockito, AssertJ, Spring Test -->
@@ -81,6 +88,13 @@
             <groupId>org.wiremock</groupId>
             <artifactId>wiremock-standalone</artifactId>
             <version>${wiremock.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Server di posta in-memory (SMTP/IMAP/POP3) compatibile Jakarta Mail 2.1 per TI-1 -->
+        <dependency>
+            <groupId>com.icegreen</groupId>
+            <artifactId>greenmail-junit5</artifactId>
+            <version>${greenmail.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

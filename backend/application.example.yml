@@ -9,3 +9,16 @@ app:
     erp:
       base-url: http://localhost:8089
       api-key: INSERISCI_API_KEY_LOCALE
+  ingestion:
+    mail:
+      enabled: true
+      protocol: pop3
+      host: localhost
+      port: 1110
+      username: aira
+      password: INSERISCI_CREDENZIALE_MAIL_LOCALE
+      folder: INBOX
+      allowed-content-types:
+        - application/pdf
+    anagrafica:
+      base-url: http://localhost:8089

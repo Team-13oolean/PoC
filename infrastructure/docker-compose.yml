@@ -21,16 +21,18 @@ services:
       timeout: 5s
       retries: 5
 
-  # Server SMTP locale: cattura le e-mail inviate dal backend (web UI su http://localhost:8025)
+  # Server di posta locale: SMTP su 1025, POP3 su 1110, web UI su http://localhost:8025
   app-mailpit:
     image: axllent/mailpit:latest
     container_name: app-mailpit
     restart: unless-stopped
     ports:
       - "1025:1025"
+      - "1110:1110"
       - "8025:8025"
     environment:
       MP_MAX_MESSAGES: 1000
+      MP_POP3_AUTH: "${MAIL_USER:-aira}:${MAIL_PASS:-aira_dev_mail}"
 
   # Simulatore delle API REST esterne (anagrafica, servizio B2B) su http://localhost:8089
   app-wiremock:

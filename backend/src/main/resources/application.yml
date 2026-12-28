@@ -29,3 +29,23 @@ app:
       api-key: ${ERP_API_KEY:dev-mock-api-key}
       # Invii per ogni esito, compreso il primo: poi la richiesta resta FORWARDING_FAILED
       max-tentativi-inoltro: ${ERP_MAX_ATTEMPTS:3}
+  ingestion:
+    mail:
+      # Abilita il monitoraggio periodico della casella e-mail (disattivabile nei test)
+      enabled: ${MAIL_INGESTION_ENABLED:true}
+      protocol: ${MAIL_PROTOCOL:pop3}
+      host: ${MAIL_HOST:localhost}
+      port: ${MAIL_PORT:1110}
+      username: ${MAIL_USER:aira}
+      password: ${MAIL_PASS:aira_dev_mail}
+      folder: ${MAIL_FOLDER:INBOX}
+      initial-delay: ${MAIL_INITIAL_DELAY:PT2S}
+      poll-interval: ${MAIL_POLL_INTERVAL:PT5S}
+      connect-timeout: ${MAIL_CONNECT_TIMEOUT:5s}
+      read-timeout: ${MAIL_READ_TIMEOUT:10s}
+      max-attachment-bytes: ${MAIL_MAX_ATTACHMENT_BYTES:10485760}
+      allowed-content-types: ${MAIL_ALLOWED_CONTENT_TYPES:application/pdf}
+    anagrafica:
+      # Servizio REST di anagrafica contatti (di default simulato da WireMock)
+      base-url: ${ANAGRAFICA_BASE_URL:${ERP_BASE_URL:http://localhost:8089}}
+      timeout: ${ANAGRAFICA_TIMEOUT:5s}

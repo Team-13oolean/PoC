@@ -16,7 +16,7 @@ Il PoC verifica la fattibilità di ciascun modulo del sistema:
 
 | Modulo | Package | Cosa verifichiamo | Esito |
 |---|---|---|---|
-| [Acquisizione](docs/moduli/acquisizione.md) | `io.app.ingestion` | Da definire | ⏳ |
+| [Acquisizione](docs/moduli/acquisizione.md) | `io.app.ingestion` | Lettura automatica e-mail con PDF (IMAP/POP3) e vocali WhatsApp, scarto duplicati | ⏳ |
 | [Estrazione](docs/moduli/estrazione.md) | `io.app.extraction` | Da definire | ⏳ |
 | [Interpretazione (LLM)](docs/moduli/interpretazione.md) | `io.app.interpretation` | Da definire | ⏳ |
 | [Integrazione B2B](docs/moduli/integrazione-b2b.md) | `io.app.integration` | Da definire | ⏳ |
