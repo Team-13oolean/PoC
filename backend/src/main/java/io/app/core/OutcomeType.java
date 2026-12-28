@@ -1,6 +1,6 @@
 package io.app.core;
 
-/** Che cosa chiede il messaggio, o una sua parte. */
+/** Intenzione principale del messaggio. */
 public enum OutcomeType {
     ORDER,
     SUPPORT,

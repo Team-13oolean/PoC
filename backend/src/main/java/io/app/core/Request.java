@@ -9,11 +9,12 @@ import java.util.UUID;
  *
  * @param customerId         ID del cliente, {@code null} se non riconosciuto: non va mai inviato
  *                           all'LLM
- * @param failureReason      motivo passato a {@code markFailed}, altrimenti {@code null}: i problemi
- *                           dei singoli esiti stanno in {@code outcomes}
+ * @param failureReason      motivo dell'errore se lo stato è FAILED o FORWARDING_FAILED, altrimenti
+ *                           {@code null}
  * @param extractedText      testo estratto e già anonimizzato, {@code null} prima di EXTRACTED
  * @param interpretationJson risultato dell'Interpretazione, {@code null} prima di INTERPRETED
- * @param outcomes           esiti della Validazione, lista vuota finché non ci sono
+ * @param outcome            risultato della Validazione, {@code null} finché non c'è
+ * @param forwardingAttempts invii già tentati, riusciti o no
  */
 public record Request(
         UUID id,
@@ -28,5 +29,6 @@ public record Request(
         String failureReason,
         String extractedText,
         String interpretationJson,
-        List<Outcome> outcomes) {
+        Outcome outcome,
+        int forwardingAttempts) {
 }

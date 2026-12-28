@@ -8,11 +8,10 @@ import java.util.UUID;
  * Unico punto di accesso alle richieste per tutti i moduli.
  *
  * <p>Ogni metodo {@code mark...}, come {@link #retryForwarding}, salva e cambia lo stato in
- * un'unica transazione.
- * L'eventuale evento raggiunge i moduli solo dopo il salvataggio. Tutti i metodi che ricevono l'ID
- * di una richiesta lanciano {@link RequestNotFoundException} se non esiste; i metodi
- * {@code mark...} lanciano {@link InvalidTransitionException} se il passaggio non è ammesso
- * (vedi {@link RequestStatus}).
+ * un'unica transazione. L'eventuale evento raggiunge i moduli solo dopo il salvataggio. Tutti i
+ * metodi che ricevono l'ID di una richiesta lanciano {@link RequestNotFoundException} se non
+ * esiste; i metodi {@code mark...} lanciano {@link InvalidTransitionException} se il passaggio non
+ * è ammesso (vedi {@link RequestStatus}).
  */
 public interface RequestService {
 
@@ -35,53 +34,46 @@ public interface RequestService {
     /** Passa a EXTRACTED e pubblica {@link RequestExtracted}. Il testo è già anonimizzato. */
     void markExtracted(UUID requestId, String extractedText);
 
-    /**
-     * Salva il risultato dell'Interpretazione, passa a INTERPRETED e pubblica
-     * {@link RequestInterpreted}. Su una richiesta già interpretata o validata è una
-     * rielaborazione: sostituisce il risultato ed elimina gli esiti precedenti. Non è ammessa se per
-     * un esito è già stato tentato l'inoltro.
-     */
+    /** Passa a INTERPRETED e pubblica {@link RequestInterpreted}. */
     void markInterpreted(UUID requestId, String interpretationJson);
 
     /**
-     * Salva gli esiti, da uno a tre. Ammesso solo da INTERPRETED: per sostituire degli esiti si
-     * ripassa da {@link #markInterpreted}. La richiesta passa allo stato dato da
-     * {@link RequestStatus#fromOutcomes}; se è VALIDATED pubblica {@link RequestValidated}.
+     * Salva il risultato della Validazione, passa a VALIDATED e pubblica {@link RequestValidated}.
      *
-     * @throws IllegalArgumentException se gli esiti sono zero o più di tre
+     * @throws IllegalArgumentException se manca il JSON da inoltrare
      */
-    void markValidated(UUID requestId, List<NewOutcome> outcomes);
+    void markValidated(UUID requestId, Outcome outcome);
 
     /**
-     * Segna inoltrato un esito, conta il tentativo e ricalcola lo stato della richiesta.
-     *
-     * @throws IllegalArgumentException   se la richiesta non ha quell'esito
-     * @throws InvalidTransitionException se quell'esito non è da inoltrare
+     * Salva il risultato della Validazione e passa a NEEDS_REVIEW: i dati sono utili ma incompleti o
+     * dubbi, quindi la richiesta non si inoltra e aspetta una persona.
      */
-    void markForwarded(UUID requestId, UUID outcomeId);
+    void markNeedsReview(UUID requestId, Outcome outcome);
 
     /**
-     * Passa l'intera richiesta a FAILED. Ammesso fino a INTERPRETED: per gli errori di
-     * inoltro si usa {@link #markForwardingFailed}.
+     * Passa a FAILED: non ci sono dati utili o c'è un errore non recuperabile. Ammesso fino a
+     * INTERPRETED: per gli errori di inoltro si usa {@link #markForwardingFailed}.
+     *
+     * @param reason motivo, con l'elemento che ha causato il problema
      */
     void markFailed(UUID requestId, String reason);
 
-    /**
-     * Segna fallito l'inoltro di un esito, conta il tentativo e passa la richiesta a
-     * FORWARDING_FAILED. L'esito resta salvato e si ritenta con {@link #retryForwarding}.
-     *
-     * @throws IllegalArgumentException   se la richiesta non ha quell'esito
-     * @throws InvalidTransitionException se quell'esito non è da inoltrare
-     */
-    void markForwardingFailed(UUID requestId, UUID outcomeId, String reason);
+    /** Passa a FORWARDED e conta il tentativo. */
+    void markForwarded(UUID requestId);
 
     /**
-     * Nuovo tentativo di inoltro: riporta a VALIDATED gli esiti FORWARDING_FAILED che hanno ancora
-     * tentativi (vedi {@link Outcome#canBeRetried}), ricalcola lo stato della richiesta e pubblica
-     * {@link RequestValidated}, così l'integrazione li invia di nuovo. Contatore e motivo restano.
+     * Passa a FORWARDING_FAILED e conta il tentativo. I dati restano salvati e si ritenta con
+     * {@link #retryForwarding}.
+     */
+    void markForwardingFailed(UUID requestId, String reason);
+
+    /**
+     * Nuovo tentativo di inoltro: riporta la richiesta da FORWARDING_FAILED a VALIDATED e pubblica
+     * {@link RequestValidated}, così l'Integrazione la invia di nuovo.
      *
      * @param maxAttempts massimo di invii, compreso il primo
-     * @return falso se non c'era nulla da ritentare: in quel caso non cambia e non pubblica nulla
+     * @return falso se l'inoltro non è fallito o i tentativi sono finiti: in quel caso non cambia e
+     *         non pubblica nulla
      */
     boolean retryForwarding(UUID requestId, int maxAttempts);
 }

@@ -20,6 +20,7 @@ Il PoC verifica la fattibilità di ciascun modulo del sistema:
 | [Estrazione](docs/moduli/estrazione.md) | `io.app.extraction` | Da definire | ⏳ |
 | [Interpretazione (LLM)](docs/moduli/interpretazione.md) | `io.app.interpretation` | Da definire | ⏳ |
 | [Integrazione B2B](docs/moduli/integrazione-b2b.md) | `io.app.integration` | Da definire | ⏳ |
+| [Nucleo comune](docs/moduli/nucleo-comune.md) | `io.app.core` | Stati, eventi e salvataggio delle richieste su PostgreSQL | ⏳ |
 
 Legenda esito: ⏳ in corso · ✅ verificato · ❌ scartato
 
@@ -59,7 +60,7 @@ cd ../backend
 ./mvnw spring-boot:run
 ```
 
-Per compilare ed eseguire i test: `cd backend && ./mvnw verify`.
+Per compilare ed eseguire i test: `cd backend && ./mvnw verify` (serve Docker avviato).
 
 ## Come contribuire
 

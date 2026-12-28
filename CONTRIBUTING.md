@@ -79,7 +79,7 @@ Formato [Conventional Commits](https://www.conventionalcommits.org/):
 | `docs` | documentazione |
 | `chore` | configurazione, dipendenze, CI |
 
-Ambiti: `ingestion`, `extraction`, `interpretation`, `integration`, `infra`, `ci`.
+Ambiti: `core`, `ingestion`, `extraction`, `interpretation`, `integration`, `infra`, `ci`.
 
 Esempi: `feat(extraction): estrazione del testo da PDF con PDFBox`,
 `fix(integration): gestione del timeout verso il servizio B2B (fixes #21)`.
@@ -90,6 +90,7 @@ Esempi: `feat(extraction): estrazione del testo da PDF con PDFBox`,
 
   | Modulo | Package |
   |---|---|
+  | Nucleo comune | `io.app.core` |
   | Acquisizione | `io.app.ingestion` |
   | Estrazione | `io.app.extraction` |
   | Interpretazione (LLM) | `io.app.interpretation` |
@@ -114,6 +115,8 @@ I test del backend sono suddivisi per tipologia tramite convenzione sul nome del
 | Test di integrazione | `*IT.java` | Spring Boot Test, Testcontainers (PostgreSQL), WireMock | `./mvnw verify` |
 | Test con LLM locale reale | `@Tag("local-llm")` | Ollama attivo in locale (`qwen2.5:7b-instruct`) | `./mvnw verify -Plocal-llm` |
 
+- I test di integrazione richiedono Docker avviato: il PostgreSQL temporaneo parte da solo in ogni test
+  che avvia Spring.
 - I test marcati con `@Tag("local-llm")` sono esclusi di default da `./mvnw test`, `./mvnw verify`
   e dalla pipeline CI, perché richiedono Ollama con il modello caricato sulla macchina locale.
 - La copertura del codice è misurata automaticamente con **JaCoCo** durante `./mvnw test` (sola

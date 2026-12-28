@@ -1,32 +1,28 @@
 package io.app.core;
 
 import java.util.List;
-import java.util.UUID;
+import java.util.Objects;
 
 /**
- * Un esito salvato. Una richiesta ne ha da uno a tre, anche due dello stesso tipo (ordine diviso).
+ * Risultato della Validazione. Ogni richiesta ne ha uno solo, perché di ogni messaggio si elabora
+ * una sola intenzione principale (R34-F-O).
  *
- * @param json               JSON finale, {@code null} per OTHER e quando non ci sono dati utili
- * @param forwardingError    motivo dell'ultimo inoltro fallito, {@code null} se non è mai successo
- * @param forwardingAttempts invii già tentati, riusciti o no
+ * @param json     JSON finale, {@code null} per OTHER
+ * @param errors   problemi trovati, lista vuota se non ce ne sono
+ * @param warnings avvisi, per esempio le parti del messaggio non elaborate
  */
 public record Outcome(
-    UUID id,
-    OutcomeType type,
-    OutcomeStatus status,
-    String json,
-    List<OutcomeError> errors,
-    List<String> warnings,
-    String forwardingError,
-    int forwardingAttempts) {
+        OutcomeType type,
+        String json,
+        List<OutcomeError> errors,
+        List<String> warnings) {
 
-    /**
-     * Vero se l'inoltro è fallito e restano tentativi. Raggiunto il massimo, l'esito resta
-     * FORWARDING_FAILED e il sistema non lo ritenta più da solo.
-     *
-     * @param maxAttempts massimo di invii, compreso il primo
-     */
-    public boolean canBeRetried(int maxAttempts) {
-        return status == OutcomeStatus.FORWARDING_FAILED && forwardingAttempts < maxAttempts;
+    public Outcome {
+        Objects.requireNonNull(type, "type");
+        errors = List.copyOf(errors);
+        warnings = List.copyOf(warnings);
+        if (type == OutcomeType.OTHER && json != null) {
+            throw new IllegalArgumentException("Un esito OTHER non ha JSON");
+        }
     }
 }
