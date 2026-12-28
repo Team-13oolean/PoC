@@ -5,8 +5,10 @@ import static io.app.shared.OutcomeType.OTHER;
 import static io.app.shared.OutcomeType.SUPPORT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -265,6 +267,21 @@ class InterpretationServiceTest {
                         .doesNotContain(TEXT));
     }
 
+    @Test
+    void reportsTheMeasuresOfEveryAttempt() {
+        llm.classifies(TIMEOUT, intents(ORDER)).readsOrder(AN_ORDER);
+        List<LlmCall> measured = new ArrayList<>();
+
+        service(llm, 3).interpret(TEXT, measured::add);
+
+        assertThat(measured).extracting(LlmCall::operation, LlmCall::attempt, LlmCall::error,
+                        LlmCall::inputTokens, LlmCall::outputTokens)
+                .containsExactly(
+                        tuple(LlmCall.Operation.CLASSIFICATION, 1, "timeout", 0, 0),
+                        tuple(LlmCall.Operation.CLASSIFICATION, 2, null, 100, 10),
+                        tuple(LlmCall.Operation.ORDER_EXTRACTION, 1, null, 100, 10));
+    }
+
     // --- Chiamate contemporanee
 
     @Test
@@ -339,17 +356,17 @@ class InterpretationServiceTest {
     private static LlmClient classifier(Supplier<Classification> answer) {
         return new LlmClient() {
             @Override
-            public Classification classify(String text) {
-                return answer.get();
+            public LlmAnswer<Classification> classify(String text) {
+                return new LlmAnswer<>(answer.get(), 0, 0);
             }
 
             @Override
-            public ExtractedOrder extractOrder(String text) {
+            public LlmAnswer<ExtractedOrder> extractOrder(String text) {
                 throw new AssertionError("Chiamata non prevista");
             }
 
             @Override
-            public ExtractedTicket extractTicket(String text) {
+            public LlmAnswer<ExtractedTicket> extractTicket(String text) {
                 throw new AssertionError("Chiamata non prevista");
             }
         };

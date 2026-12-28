@@ -13,9 +13,9 @@ import io.app.shared.ExtractedTicket;
  */
 public interface LlmClient {
 
-    Classification classify(String text);
+    LlmAnswer<Classification> classify(String text);
 
-    ExtractedOrder extractOrder(String text);
+    LlmAnswer<ExtractedOrder> extractOrder(String text);
 
-    ExtractedTicket extractTicket(String text);
+    LlmAnswer<ExtractedTicket> extractTicket(String text);
 }

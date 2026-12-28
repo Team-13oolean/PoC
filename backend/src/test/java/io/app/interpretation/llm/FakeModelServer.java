@@ -22,10 +22,10 @@ import com.sun.net.httpserver.HttpServer;
  * Server compatibile con OpenAI, finto e in locale: dà nell'ordine le risposte preparate e ricorda
  * le richieste ricevute.
  */
-final class FakeModelServer implements AutoCloseable {
+public final class FakeModelServer implements AutoCloseable {
 
     /** Una richiesta ricevuta. */
-    record Request(String path, String authorization, JsonNode body) {
+    public record Request(String path, String authorization, JsonNode body) {
     }
 
     private interface Reply {
@@ -40,7 +40,7 @@ final class FakeModelServer implements AutoCloseable {
     private final ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor();
     private final HttpServer server;
 
-    FakeModelServer() {
+    public FakeModelServer() {
         try {
             server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         } catch (IOException e) {
@@ -51,20 +51,20 @@ final class FakeModelServer implements AutoCloseable {
         server.start();
     }
 
-    String baseUrl() {
+    public String baseUrl() {
         return "http://localhost:" + server.getAddress().getPort() + "/v1";
     }
 
-    List<Request> requests() {
+    public List<Request> requests() {
         return requests;
     }
 
     /** Il modello risponde con questo testo. */
-    FakeModelServer answers(String content) {
+    public FakeModelServer answers(String content) {
         return answers(content, "stop");
     }
 
-    FakeModelServer answers(String content, String finishReason) {
+    public FakeModelServer answers(String content, String finishReason) {
         var body = MAPPER.createObjectNode().put("id", "1").put("model", "finto");
         var choice = body.putArray("choices").addObject().put("index", 0)
                 .put("finish_reason", finishReason);
@@ -72,7 +72,7 @@ final class FakeModelServer implements AutoCloseable {
         return replies(200, body.toString());
     }
 
-    FakeModelServer replies(int status, String body) {
+    public FakeModelServer replies(int status, String body) {
         replies.add(exchange -> {
             byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
@@ -83,13 +83,13 @@ final class FakeModelServer implements AutoCloseable {
     }
 
     /** Il server accetta la richiesta e non risponde. */
-    FakeModelServer hangs() {
+    public FakeModelServer hangs() {
         replies.add(exchange -> closed.await());
         return this;
     }
 
     /** Il server comincia a rispondere e poi si blocca. */
-    FakeModelServer hangsHalfway() {
+    public FakeModelServer hangsHalfway() {
         replies.add(exchange -> {
             exchange.sendResponseHeaders(200, 1000);
             exchange.getResponseBody().write('{');

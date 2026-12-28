@@ -1,0 +1,66 @@
+[
+  { "id": "O1", "testo": "Mi servono 10 pezzi di AB-123",
+    "esiti": [
+      { "tipo": "ORDER", "stato": "VALIDATED", "indirizzo": null, "righe": [
+        {"codiceArticolo": "AB-123", "quantita": 10, "unitaMisura": "pezzi", "descrizione": null} ] }
+    ] },
+  { "id": "O3", "testo": "AB-123 Vite M8x40 10 pz 2,50",
+    "esiti": [
+      { "tipo": "ORDER", "stato": "VALIDATED", "indirizzo": null, "righe": [
+        {"codiceArticolo": "AB-123", "quantita": 10, "unitaMisura": "pz", "descrizione": "Vite M8x40"} ] }
+    ] },
+  { "id": "O5", "testo": "vorrei dieci pezzi di a b centoventitré",
+    "esiti": [
+      { "tipo": "ORDER", "stato": "VALIDATED", "indirizzo": null, "righe": [
+        {"codiceArticolo": "AB-123", "quantita": 10, "unitaMisura": "pezzi", "descrizione": null} ] }
+    ] },
+  { "id": "O6", "testo": "10 pezzi di AB-123, anzi 20",
+    "esiti": [
+      { "tipo": "ORDER", "stato": "VALIDATED", "indirizzo": null, "righe": [
+        {"codiceArticolo": "AB-123", "quantita": 20, "unitaMisura": null, "descrizione": null} ] }
+    ] },
+  { "id": "O7", "testo": "Mandatemi una decina di AB-123",
+    "esiti": [
+      { "tipo": "ORDER", "stato": "NEEDS_REVIEW", "indirizzo": null, "righe": [
+        {"codiceArticolo": "AB-123", "quantita": null, "unitaMisura": null, "descrizione": null} ] }
+    ] },
+  { "id": "O9", "testo": "Vorrei ordinare 10 viti lunghe",
+    "esiti": [
+      { "tipo": "ORDER", "stato": "NEEDS_REVIEW", "indirizzo": null, "righe": [
+        {"codiceArticolo": null, "quantita": 10, "unitaMisura": null, "descrizione": "viti lunghe"} ] }
+    ] },
+  { "id": "O15", "testo": "10 AB-123 da spedire a [INDIRIZZO_1]",
+    "esiti": [
+      { "tipo": "ORDER", "stato": "VALIDATED", "indirizzo": "[INDIRIZZO_1]", "righe": [
+        {"codiceArticolo": "AB-123", "quantita": 10, "unitaMisura": null, "descrizione": null} ] }
+    ] },
+  { "id": "S1", "testo": "5 pezzi dell'ordine 4567 sono arrivati rotti",
+    "esiti": [
+      {"tipo": "SUPPORT", "stato": "VALIDATED", "riferimentoOrdine": "4567", "codiceArticolo": null, "descrizione": "arrivati rotti"}
+    ] },
+  { "id": "S3", "testo": "Non riesco ad accedere al portale",
+    "esiti": [
+      {"tipo": "SUPPORT", "stato": "NEEDS_REVIEW", "riferimentoOrdine": null, "codiceArticolo": null, "descrizione": "accedere al portale"}
+    ] },
+  { "id": "M1", "testo": "Mandatemi 5 AB-123, e l'ultimo pacco era rotto",
+    "esiti": [
+      { "tipo": "ORDER", "stato": "VALIDATED", "indirizzo": null, "righe": [
+        {"codiceArticolo": "AB-123", "quantita": 5, "unitaMisura": null, "descrizione": null} ] },
+      {"tipo": "SUPPORT", "stato": "NEEDS_REVIEW", "riferimentoOrdine": null, "codiceArticolo": null, "descrizione": "l'ultimo pacco era rotto"}
+    ] },
+  { "id": "M2", "testo": "Mandatemi 5 AB-123. L'ordine 4567 è arrivato rotto",
+    "esiti": [
+      { "tipo": "ORDER", "stato": "VALIDATED", "indirizzo": null, "righe": [
+        {"codiceArticolo": "AB-123", "quantita": 5, "unitaMisura": null, "descrizione": null} ] },
+      {"tipo": "SUPPORT", "stato": "VALIDATED", "riferimentoOrdine": "4567", "codiceArticolo": null, "descrizione": "arrivato rotto"}
+    ] },
+  { "id": "ALT1", "testo": "Quanto costano 10 AB-123?",
+    "esiti": [
+      {"tipo": "OTHER", "stato": "NEEDS_REVIEW"}
+    ] },
+  { "id": "ALT2", "testo": "Mandatemi 5 AB-123. Quanto costa il CD-456?",
+    "esiti": [
+      { "tipo": "ORDER", "stato": "VALIDATED", "indirizzo": null, "righe": [
+        {"codiceArticolo": "AB-123", "quantita": 5, "unitaMisura": null, "descrizione": null} ] }
+    ] }
+]

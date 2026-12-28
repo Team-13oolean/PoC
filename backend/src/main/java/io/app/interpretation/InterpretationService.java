@@ -4,8 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Semaphore;
-import java.util.function.Function;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
+import io.app.interpretation.LlmCall.Operation;
+import io.app.shared.ErrorCode;
 import io.app.shared.ExtractedOrder;
 import io.app.shared.ExtractedTicket;
 import io.app.shared.ExtractionFailure;
@@ -44,15 +47,25 @@ public class InterpretationService {
      *                                       la classificazione o tutte le estrazioni
      */
     public Interpretation interpret(String text) {
+        return interpret(text, call -> { });
+    }
+
+    /**
+     * Come {@link #interpret(String)}, ma comunica le misure di ogni chiamata al modello.
+     *
+     * @param observer riceve ogni tentativo appena finisce, nel thread di chi ha chiamato
+     */
+    public Interpretation interpret(String text, Consumer<LlmCall> observer) {
         if (!isReadable(text)) {
-            throw new InterpretationFailedException("Testo del messaggio vuoto o illeggibile");
+            throw new InterpretationFailedException(ErrorCode.TESTO_VUOTO,
+                    "Testo del messaggio vuoto o illeggibile");
         }
 
         Classification classification;
         try {
-            classification = call("classificazione", llm::classify, text);
+            classification = call(Operation.CLASSIFICATION, () -> llm.classify(text), observer);
         } catch (LlmException e) {
-            throw new InterpretationFailedException(
+            throw new InterpretationFailedException(ErrorCode.ERRORE_TECNICO_LLM,
                     "Classificazione non riuscita: " + e.getMessage(), e);
         }
 
@@ -67,11 +80,13 @@ public class InterpretationService {
 
         List<ExtractionFailure> failures = new ArrayList<>();
         ExtractedOrder order = hasOrder
-                ? extract(OutcomeType.ORDER, llm::extractOrder, text, failures) : null;
+                ? extract(OutcomeType.ORDER, () -> call(Operation.ORDER_EXTRACTION,
+                        () -> llm.extractOrder(text), observer), failures) : null;
         ExtractedTicket ticket = hasTicket
-                ? extract(OutcomeType.SUPPORT, llm::extractTicket, text, failures) : null;
+                ? extract(OutcomeType.SUPPORT, () -> call(Operation.TICKET_EXTRACTION,
+                        () -> llm.extractTicket(text), observer), failures) : null;
         if (order == null && ticket == null) {
-            throw new InterpretationFailedException(
+            throw new InterpretationFailedException(ErrorCode.ERRORE_TECNICO_LLM,
                     "Estrazione non riuscita: " + failures.getFirst().reason());
         }
         return new Interpretation(order, ticket, null, unhandledPart(classification, intents),
@@ -79,10 +94,10 @@ public class InterpretationService {
     }
 
     /** @return {@code null} se l'estrazione è fallita: il motivo viene aggiunto a {@code failures} */
-    private <T> T extract(OutcomeType type, Function<String, T> request, String text,
+    private static <T> T extract(OutcomeType type, Supplier<T> extraction,
             List<ExtractionFailure> failures) {
         try {
-            return call("estrazione " + type, request, text);
+            return extraction.get();
         } catch (LlmException e) {
             failures.add(new ExtractionFailure(type, e.getMessage()));
             return null;
@@ -91,27 +106,27 @@ public class InterpretationService {
 
     /**
      * Chiama il modello e riprova solo per errori tecnici. Ogni tentativo aspetta il proprio turno:
-     * con troppe chiamate insieme il modello rallenta e scadono tutte. Le durate nei log servono a
+     * con troppe chiamate insieme il modello rallenta e scadono tutte. Le durate servono a
      * confrontare modelli e hardware, quindi l'attesa è indicata a parte.
      */
-    private <T> T call(String operation, Function<String, T> request, String text) {
+    private <T> T call(Operation operation, Supplier<LlmAnswer<T>> request,
+            Consumer<LlmCall> observer) {
         for (int attempt = 1; ; attempt++) {
             long queued = System.nanoTime();
             awaitTurn();
             long start = System.nanoTime();
             long waited = (start - queued) / 1_000_000;
             try {
-                T response = request.apply(text);
-                if (response == null) {
+                LlmAnswer<T> answer = request.get();
+                if (answer.value() == null) {
                     throw new LlmException("risposta vuota");
                 }
-                log.info("LLM {}: modello={} tentativo={}/{} attesa={} ms durata={} ms", operation,
-                        modelName, attempt, maxAttempts, waited, millisSince(start));
-                return response;
+                report(new LlmCall(operation, attempt, waited, millisSince(start),
+                        answer.inputTokens(), answer.outputTokens(), null), observer);
+                return answer.value();
             } catch (LlmException e) {
-                log.warn("LLM {}: modello={} tentativo={}/{} attesa={} ms durata={} ms, fallito: {}",
-                        operation, modelName, attempt, maxAttempts, waited, millisSince(start),
-                        e.getMessage());
+                report(new LlmCall(operation, attempt, waited, millisSince(start), 0, 0,
+                        e.getMessage()), observer);
                 if (attempt >= maxAttempts) {
                     throw e;
                 }
@@ -119,6 +134,19 @@ public class InterpretationService {
                 slots.release();
             }
         }
+    }
+
+    private void report(LlmCall call, Consumer<LlmCall> observer) {
+        if (call.failed()) {
+            log.warn("LLM {}: modello={} tentativo={}/{} attesa={} ms durata={} ms, fallito: {}",
+                    call.operation(), modelName, call.attempt(), maxAttempts, call.waitedMs(),
+                    call.durationMs(), call.error());
+        } else {
+            log.info("LLM {}: modello={} tentativo={}/{} attesa={} ms durata={} ms",
+                    call.operation(), modelName, call.attempt(), maxAttempts, call.waitedMs(),
+                    call.durationMs());
+        }
+        observer.accept(call);
     }
 
     private void awaitTurn() {

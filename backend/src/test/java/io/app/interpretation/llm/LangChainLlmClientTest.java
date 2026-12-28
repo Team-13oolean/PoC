@@ -137,7 +137,7 @@ class LangChainLlmClientTest {
         server.answers("""
                 {"intents":["ORDER","SUPPORT"],"otherReason":null,"unhandledPart":"Siete aperti?"}""");
 
-        assertThat(client.classify(TEXT)).isEqualTo(new Classification(
+        assertThat(client.classify(TEXT).value()).isEqualTo(new Classification(
                 Set.of(OutcomeType.ORDER, OutcomeType.SUPPORT), null, "Siete aperti?"));
     }
 
@@ -150,7 +150,7 @@ class LangChainLlmClientTest {
                 {"sourceText":null,"itemCodeText":null,"itemCode":null,"quantity":null,
                 "unitOfMeasure":null,"description":null}],"shippingAddress":null}""");
 
-        assertThat(client.extractOrder(TEXT)).isEqualTo(new ExtractedOrder(List.of(
+        assertThat(client.extractOrder(TEXT).value()).isEqualTo(new ExtractedOrder(List.of(
                 new ExtractedLine("AB-123", "ab 123", 5, "pz", "5 pz di ab 123", "viti"),
                 new ExtractedLine(null, null, null, null, null, null)), null));
     }
@@ -161,8 +161,21 @@ class LangChainLlmClientTest {
                 {"subject":"Merce rotta","description":"Il pezzo è rotto","orderReference":"4567",
                 "itemCodeText":"ab 123","itemCode":"AB-123"}""");
 
-        assertThat(client.extractTicket(TEXT)).isEqualTo(new ExtractedTicket(
+        assertThat(client.extractTicket(TEXT).value()).isEqualTo(new ExtractedTicket(
                 "Merce rotta", "Il pezzo è rotto", "4567", "AB-123", "ab 123"));
+    }
+
+    @Test
+    void reportsTheTokensIfTheServerSendsThem() {
+        server.answers(ORDER_ONLY).replies(200, """
+                {"choices":[{"message":{"role":"assistant","content":
+                "{\\"intents\\":[],\\"otherReason\\":null,\\"unhandledPart\\":null}"}}],
+                "usage":{"prompt_tokens":812,"completion_tokens":21,"total_tokens":833}}""");
+
+        assertThat(client.classify(TEXT)).extracting("inputTokens", "outputTokens")
+                .containsExactly(0, 0);
+        assertThat(client.classify(TEXT)).extracting("inputTokens", "outputTokens")
+                .containsExactly(812, 21);
     }
 
     // --- Errori tecnici: una sola chiamata, i nuovi tentativi non spettano al client

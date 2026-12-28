@@ -14,10 +14,10 @@ import io.app.shared.ExtractedTicket;
  * risposta che è un'eccezione viene lanciata; l'ultima si ripete. Una chiamata non prevista fa
  * fallire il test.
  */
-final class FakeLlmClient implements LlmClient {
+public final class FakeLlmClient implements LlmClient {
 
     /** Una chiamata ricevuta, con il testo inviato al modello. */
-    record Call(String operation, String text) {
+    public record Call(String operation, String text) {
     }
 
     private final Queue<Object> classifications = new LinkedList<>();
@@ -25,45 +25,46 @@ final class FakeLlmClient implements LlmClient {
     private final Queue<Object> tickets = new LinkedList<>();
     private final List<Call> calls = new ArrayList<>();
 
-    FakeLlmClient classifies(Object... responses) {
+    public FakeLlmClient classifies(Object... responses) {
         classifications.addAll(Arrays.asList(responses));
         return this;
     }
 
-    FakeLlmClient readsOrder(Object... responses) {
+    public FakeLlmClient readsOrder(Object... responses) {
         orders.addAll(Arrays.asList(responses));
         return this;
     }
 
-    FakeLlmClient readsTicket(Object... responses) {
+    public FakeLlmClient readsTicket(Object... responses) {
         tickets.addAll(Arrays.asList(responses));
         return this;
     }
 
-    List<Call> calls() {
+    public List<Call> calls() {
         return calls;
     }
 
-    List<String> operations() {
+    public List<String> operations() {
         return calls.stream().map(Call::operation).toList();
     }
 
     @Override
-    public Classification classify(String text) {
-        return (Classification) next("classify", text, classifications);
+    public LlmAnswer<Classification> classify(String text) {
+        return next("classify", text, classifications);
     }
 
     @Override
-    public ExtractedOrder extractOrder(String text) {
-        return (ExtractedOrder) next("extractOrder", text, orders);
+    public LlmAnswer<ExtractedOrder> extractOrder(String text) {
+        return next("extractOrder", text, orders);
     }
 
     @Override
-    public ExtractedTicket extractTicket(String text) {
-        return (ExtractedTicket) next("extractTicket", text, tickets);
+    public LlmAnswer<ExtractedTicket> extractTicket(String text) {
+        return next("extractTicket", text, tickets);
     }
 
-    private Object next(String operation, String text, Queue<Object> responses) {
+    @SuppressWarnings("unchecked")
+    private <T> LlmAnswer<T> next(String operation, String text, Queue<Object> responses) {
         calls.add(new Call(operation, text));
         if (responses.isEmpty()) {
             throw new AssertionError("Chiamata non prevista: " + operation);
@@ -72,6 +73,6 @@ final class FakeLlmClient implements LlmClient {
         if (response instanceof RuntimeException failure) {
             throw failure;
         }
-        return response;
+        return new LlmAnswer<>((T) response, 100, 10);
     }
 }

@@ -18,8 +18,10 @@ import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.openai.OpenAiChatModel;
 import dev.langchain4j.model.output.FinishReason;
+import dev.langchain4j.model.output.TokenUsage;
 import io.app.interpretation.AiProperties;
 import io.app.interpretation.Classification;
+import io.app.interpretation.LlmAnswer;
 import io.app.interpretation.LlmClient;
 import io.app.interpretation.LlmException;
 import io.app.shared.ExtractedOrder;
@@ -59,21 +61,21 @@ class LangChainLlmClient implements LlmClient {
     }
 
     @Override
-    public Classification classify(String text) {
+    public LlmAnswer<Classification> classify(String text) {
         return run(classification, text);
     }
 
     @Override
-    public ExtractedOrder extractOrder(String text) {
+    public LlmAnswer<ExtractedOrder> extractOrder(String text) {
         return run(order, text);
     }
 
     @Override
-    public ExtractedTicket extractTicket(String text) {
+    public LlmAnswer<ExtractedTicket> extractTicket(String text) {
         return run(ticket, text);
     }
 
-    private <T> T run(LlmTask<T> task, String text) {
+    private <T> LlmAnswer<T> run(LlmTask<T> task, String text) {
         ChatResponse response = send(task.request(text));
         if (response.finishReason() == FinishReason.LENGTH) {
             throw new LlmException("risposta troncata: raggiunta la lunghezza massima");
@@ -82,7 +84,14 @@ class LangChainLlmClient implements LlmClient {
         if (content == null || content.isBlank()) {
             throw new LlmException("risposta vuota");
         }
-        return task.parse(content);
+        TokenUsage tokens = response.tokenUsage();
+        return new LlmAnswer<>(task.parse(content),
+                tokens == null ? 0 : count(tokens.inputTokenCount()),
+                tokens == null ? 0 : count(tokens.outputTokenCount()));
+    }
+
+    private static int count(Integer tokens) {
+        return tokens == null ? 0 : tokens;
     }
 
     /**
