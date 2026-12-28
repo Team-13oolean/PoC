@@ -22,6 +22,10 @@ app:
     timeout: ${AI_TIMEOUT:120s}
     # Tentativi totali per chiamata: si riprova solo per errori tecnici
     max-attempts: ${AI_MAX_ATTEMPTS:3}
+    # Chiamate al modello in corso nello stesso momento: le altre aspettano, senza consumare il timeout
+    max-concurrent-calls: ${AI_MAX_CONCURRENT_CALLS:1}
+    # Formato dei codici spiegato al modello: va cambiato insieme a validation.item-code
+    item-code-format: "due lettere maiuscole, un trattino e tre cifre, per esempio KL-482"
   validation:
     # Esito dei messaggi che non sono né ordini né assistenza: NEEDS_REVIEW o FAILED
     other-outcome: ${VALIDATION_OTHER_OUTCOME:NEEDS_REVIEW}

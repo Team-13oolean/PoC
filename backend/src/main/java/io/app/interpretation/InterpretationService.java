@@ -3,6 +3,7 @@ package io.app.interpretation;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Semaphore;
 import java.util.function.Function;
 
 import io.app.shared.ExtractedOrder;
@@ -13,12 +14,13 @@ import io.app.shared.OutcomeType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import org.springframework.stereotype.Service;
+
 /**
  * Ricava dal testo ciò che il cliente chiede: una chiamata per classificare il messaggio, poi una
  * per ogni intenzione trovata. Riporta ciò che il modello ha letto, senza giudicarlo.
- *
- * <p>Non è ancora un componente di Spring: manca un {@link LlmClient} reale da collegare.
  */
+@Service
 public class InterpretationService {
 
     private static final Logger log = LoggerFactory.getLogger(InterpretationService.class);
@@ -26,11 +28,14 @@ public class InterpretationService {
     private final LlmClient llm;
     private final String modelName;
     private final int maxAttempts;
+    /** Turni per chiamare il modello, assegnati in ordine di arrivo. */
+    private final Semaphore slots;
 
     public InterpretationService(LlmClient llm, AiProperties properties) {
         this.llm = llm;
         this.modelName = properties.modelName();
         this.maxAttempts = properties.maxAttempts();
+        this.slots = new Semaphore(properties.maxConcurrentCalls(), true);
     }
 
     /**
@@ -85,27 +90,43 @@ public class InterpretationService {
     }
 
     /**
-     * Chiama il modello e riprova solo per errori tecnici. Le durate nei log servono a confrontare
-     * modelli e hardware.
+     * Chiama il modello e riprova solo per errori tecnici. Ogni tentativo aspetta il proprio turno:
+     * con troppe chiamate insieme il modello rallenta e scadono tutte. Le durate nei log servono a
+     * confrontare modelli e hardware, quindi l'attesa è indicata a parte.
      */
     private <T> T call(String operation, Function<String, T> request, String text) {
         for (int attempt = 1; ; attempt++) {
+            long queued = System.nanoTime();
+            awaitTurn();
             long start = System.nanoTime();
+            long waited = (start - queued) / 1_000_000;
             try {
                 T response = request.apply(text);
                 if (response == null) {
                     throw new LlmException("risposta vuota");
                 }
-                log.info("LLM {}: modello={} tentativo={}/{} durata={} ms", operation, modelName,
-                        attempt, maxAttempts, millisSince(start));
+                log.info("LLM {}: modello={} tentativo={}/{} attesa={} ms durata={} ms", operation,
+                        modelName, attempt, maxAttempts, waited, millisSince(start));
                 return response;
             } catch (LlmException e) {
-                log.warn("LLM {}: modello={} tentativo={}/{} durata={} ms, fallito: {}", operation,
-                        modelName, attempt, maxAttempts, millisSince(start), e.getMessage());
+                log.warn("LLM {}: modello={} tentativo={}/{} attesa={} ms durata={} ms, fallito: {}",
+                        operation, modelName, attempt, maxAttempts, waited, millisSince(start),
+                        e.getMessage());
                 if (attempt >= maxAttempts) {
                     throw e;
                 }
+            } finally {
+                slots.release();
             }
+        }
+    }
+
+    private void awaitTurn() {
+        try {
+            slots.acquire();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new LlmException("chiamata interrotta", e);
         }
     }
 

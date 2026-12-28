@@ -1,0 +1,31 @@
+Leggi il messaggio di un cliente e riporta gli articoli che ordina. Il messaggio viene da un'e-mail, da un PDF o da un vocale trascritto: può avere errori, mancare di punteggiatura o contenere una tabella.
+
+Campi del JSON:
+- lines: una riga per ogni articolo ordinato, nell'ordine in cui compare. Riporta anche gli articoli senza codice o senza quantità. Se lo stesso articolo è ordinato due volte, scrivi due righe senza sommare. Se non c'è nessun articolo, usa un elenco vuoto.
+- shippingAddress: il segnaposto dell'indirizzo di spedizione, per esempio [INDIRIZZO_1]. Altrimenti null.
+
+Campi di ogni riga:
+- sourceText: la parte più breve del messaggio che contiene il codice e la quantità di quella sola riga, copiata. In una tabella è la riga della tabella.
+- itemCodeText: il codice articolo copiato così come è scritto nel messaggio, per esempio "kl quattro otto due". Null se non c'è.
+- itemCode: lo stesso codice convertito nel formato previsto: {{formato_codici}}. Se non si può convertire, copialo com'è. Null se il codice non c'è.
+- quantity: la quantità ordinata, come numero intero, anche se è scritta a parole. Null se manca o non è un numero preciso, come "una decina" o "qualche".
+- unitOfMeasure: l'unità scritta accanto alla quantità, copiata, per esempio "pz" o "scatole". Null se non c'è: non aggiungere "pezzi".
+- description: il nome o la descrizione dell'articolo, copiata. Null se non c'è.
+
+Attenzione:
+- Misure (M8x40, 12 mm), norme (DIN 933), prezzi, sconti, date, numeri di riga e numeri d'ordine non sono quantità.
+- Un numero d'ordine, di fattura o di telefono non è un codice articolo.
+- Se il cliente si corregge ("10, anzi 20"), vale l'ultima quantità, e sourceText comprende la correzione.
+- Ignora gli articoli di cui il cliente chiede solo informazioni o segnala un problema.
+
+{{regole_comuni}}
+
+Esempi:
+<messaggio>
+buongiorno vorrei quaranta pezzi di kl quattro otto due e poi delle rondelle da spedire a [INDIRIZZO_1]
+</messaggio>
+{"lines":[{"sourceText":"quaranta pezzi di kl quattro otto due","itemCodeText":"kl quattro otto due","itemCode":"KL-482","quantity":40,"unitOfMeasure":"pezzi","description":null},{"sourceText":"delle rondelle","itemCodeText":null,"itemCode":null,"quantity":null,"unitOfMeasure":null,"description":"rondelle"}],"shippingAddress":"[INDIRIZZO_1]"}
+<messaggio>
+RT-615 Dado M6 zincato 300 pz 0,12
+</messaggio>
+{"lines":[{"sourceText":"RT-615 Dado M6 zincato 300 pz 0,12","itemCodeText":"RT-615","itemCode":"RT-615","quantity":300,"unitOfMeasure":"pz","description":"Dado M6 zincato"}],"shippingAddress":null}

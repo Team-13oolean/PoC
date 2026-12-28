@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "properties": {
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sourceText": { "type": ["string", "null"] },
+          "itemCodeText": { "type": ["string", "null"] },
+          "itemCode": { "type": ["string", "null"] },
+          "quantity": { "type": ["integer", "null"] },
+          "unitOfMeasure": { "type": ["string", "null"] },
+          "description": { "type": ["string", "null"] }
+        },
+        "required": ["sourceText", "itemCodeText", "itemCode", "quantity", "unitOfMeasure", "description"],
+        "additionalProperties": false
+      }
+    },
+    "shippingAddress": { "type": ["string", "null"] }
+  },
+  "required": ["lines", "shippingAddress"],
+  "additionalProperties": false
+}

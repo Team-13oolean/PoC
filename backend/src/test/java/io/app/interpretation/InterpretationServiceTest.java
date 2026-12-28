@@ -7,8 +7,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 import io.app.shared.ExtractedLine;
 import io.app.shared.ExtractedOrder;
@@ -254,8 +261,106 @@ class InterpretationServiceTest {
         assertThat(output.getOut().lines().filter(line -> line.contains("LLM ")))
                 .hasSize(3)
                 .allSatisfy(line -> assertThat(line)
-                        .containsPattern("modello=modello-di-prova tentativo=1/3 durata=\\d+ ms")
+                        .containsPattern("modello=modello-di-prova tentativo=1/3 attesa=\\d+ ms durata=\\d+ ms")
                         .doesNotContain(TEXT));
+    }
+
+    // --- Chiamate contemporanee
+
+    @Test
+    void neverExceedsTheConcurrentCalls() throws Exception {
+        var running = new AtomicInteger();
+        var highest = new AtomicInteger();
+        LlmClient slow = classifier(() -> {
+            highest.accumulateAndGet(running.incrementAndGet(), Math::max);
+            sleep(30);
+            running.decrementAndGet();
+            return intents(OTHER);
+        });
+
+        runTogether(service(slow, 1, 2), 8);
+
+        assertThat(highest).hasValue(2);
+    }
+
+    /** Se un errore non liberasse il turno, il modulo si fermerebbe dopo pochi errori. */
+    @Test
+    void failedCallsFreeTheirTurn() {
+        llm.classifies(TIMEOUT, new IllegalStateException("errore imprevisto"), intents(OTHER));
+        InterpretationService service = service(llm, 2, 1);
+
+        assertThatThrownBy(() -> service.interpret(TEXT)).isInstanceOf(IllegalStateException.class);
+
+        assertThat(service.interpret(TEXT).order()).isNull();
+        assertThat(llm.calls()).hasSize(3);
+    }
+
+    @Test
+    void waitingIsLoggedApartFromTheDuration(CapturedOutput output) throws Exception {
+        LlmClient slow = classifier(() -> {
+            sleep(200);
+            return intents(OTHER);
+        });
+
+        runTogether(service(slow, 1, 1), 2);
+
+        List<long[]> times = Pattern.compile("attesa=(\\d+) ms durata=(\\d+) ms")
+                .matcher(output.getOut()).results()
+                .map(m -> new long[] {Long.parseLong(m.group(1)), Long.parseLong(m.group(2))})
+                .sorted(Comparator.comparingLong(t -> t[0])).toList();
+        assertThat(times).hasSize(2);
+        assertThat(times.get(0)[0]).isLessThan(150);
+        assertThat(times.get(1)[0]).isGreaterThanOrEqualTo(150);
+        assertThat(times.get(1)[1]).isBetween(190L, 390L); // la durata non comprende l'attesa
+    }
+
+    @Test
+    void interruptedWhileWaitingDoesNotCallTheModel() {
+        Thread.currentThread().interrupt();
+        try {
+            assertThatThrownBy(this::interpret).isInstanceOf(InterpretationFailedException.class)
+                    .hasMessageContaining("interrotta");
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+        } finally {
+            Thread.interrupted(); // non deve disturbare gli altri test
+        }
+        assertThat(llm.calls()).isEmpty();
+    }
+
+    private static void runTogether(InterpretationService service, int messages) throws Exception {
+        try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (Future<?> message : threads.invokeAll(Collections.nCopies(messages,
+                    () -> service.interpret(TEXT)))) {
+                message.get();
+            }
+        }
+    }
+
+    private static LlmClient classifier(Supplier<Classification> answer) {
+        return new LlmClient() {
+            @Override
+            public Classification classify(String text) {
+                return answer.get();
+            }
+
+            @Override
+            public ExtractedOrder extractOrder(String text) {
+                throw new AssertionError("Chiamata non prevista");
+            }
+
+            @Override
+            public ExtractedTicket extractTicket(String text) {
+                throw new AssertionError("Chiamata non prevista");
+            }
+        };
+    }
+
+    private static void sleep(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private Interpretation interpret() {
@@ -273,7 +378,12 @@ class InterpretationServiceTest {
     }
 
     private static InterpretationService service(LlmClient llm, int maxAttempts) {
+        return service(llm, maxAttempts, 1);
+    }
+
+    private static InterpretationService service(LlmClient llm, int maxAttempts, int maxCalls) {
         return new InterpretationService(llm, new AiProperties("http://localhost", null,
-                "modello-di-prova", 0, Duration.ofSeconds(1), maxAttempts));
+                "modello-di-prova", 0, Duration.ofSeconds(1), maxAttempts, maxCalls,
+                "formato"));
     }
 }

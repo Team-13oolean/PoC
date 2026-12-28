@@ -21,6 +21,7 @@
         <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <json-schema-validator.version>2.0.8</json-schema-validator.version>
+        <langchain4j.version>1.11.15</langchain4j.version>
     </properties>
 
     <dependencies>
@@ -41,6 +42,19 @@
             <groupId>com.networknt</groupId>
             <artifactId>json-schema-validator</artifactId>
             <version>${json-schema-validator.version}</version>
+        </dependency>
+
+        <!-- Collegamento al modello, un endpoint compatibile con OpenAI. Funziona con il Jackson 2.17 di
+             Spring Boot 3.3: prima di cambiare versione rieseguire tutti i test -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-open-ai</artifactId>
+            <version>${langchain4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-http-client-jdk</artifactId>
+            <version>${langchain4j.version}</version>
         </dependency>
 
         <!-- Test: JUnit 5, Mockito, AssertJ, Spring Test -->

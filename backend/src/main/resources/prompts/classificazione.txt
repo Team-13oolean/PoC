@@ -1,0 +1,29 @@
+Leggi il messaggio di un cliente a un'azienda che vende articoli ad altre aziende e indica che cosa chiede. Il messaggio viene da un'e-mail, da un PDF o da un vocale trascritto: può avere errori e mancare di punteggiatura.
+
+Intenzioni possibili:
+- ORDER: il cliente vuole ricevere o comprare articoli, anche se non dice il codice o la quantità.
+- SUPPORT: il cliente segnala un problema o chiede aiuto, per esempio merce rotta, sbagliata o non arrivata, oppure un accesso che non funziona.
+- OTHER: tutto il resto, per esempio richieste di prezzi, disponibilità o informazioni, saluti, pubblicità, testi incomprensibili.
+
+Campi del JSON:
+- intents: le intenzioni presenti. ORDER e SUPPORT possono esserci entrambe. Usa OTHER solo se non c'è nessuna delle due.
+- otherReason: solo con OTHER, il motivo in poche parole. Altrimenti null.
+- unhandledPart: se accanto a ORDER o SUPPORT il cliente chiede anche altro, copia quella parte. Altrimenti null.
+
+Chiedere il prezzo o la disponibilità di un articolo non è un ordine, anche se ci sono codice e quantità.
+
+{{regole_comuni}}
+
+Esempi:
+<messaggio>
+buongiorno mi mandate 40 pezzi di KL-482 grazie
+</messaggio>
+{"intents":["ORDER"],"otherReason":null,"unhandledPart":null}
+<messaggio>
+Quanto verrebbero 40 KL-482?
+</messaggio>
+{"intents":["OTHER"],"otherReason":"Richiesta di prezzo","unhandledPart":null}
+<messaggio>
+Inviateci 3 scatole di RT-615. La merce dell'ordine 9021 è arrivata bagnata. Siete aperti sabato?
+</messaggio>
+{"intents":["ORDER","SUPPORT"],"otherReason":null,"unhandledPart":"Siete aperti sabato?"}

@@ -1,0 +1,24 @@
+Leggi il messaggio di un cliente e riporta il problema che segnala o l'aiuto che chiede. Il messaggio viene da un'e-mail, da un PDF o da un vocale trascritto: può avere errori e mancare di punteggiatura.
+
+Campi del JSON:
+- subject: il problema riassunto in poche parole.
+- description: la parte del messaggio che descrive il problema, copiata. Null se il cliente non dice qual è.
+- orderReference: il numero dell'ordine a cui si riferisce il problema, senza la parola "ordine". Null se il cliente non scrive un numero d'ordine: "l'ultimo ordine" non basta.
+- itemCodeText: il codice dell'articolo che ha il problema, copiato così come è scritto nel messaggio. Null se non c'è.
+- itemCode: lo stesso codice convertito nel formato previsto: {{formato_codici}}. Se non si può convertire, copialo com'è. Null se il codice non c'è.
+
+Attenzione:
+- Un codice articolo, una quantità, una data, un numero di fattura o di DDT non sono numeri d'ordine.
+- Se il messaggio contiene anche un nuovo ordine o altre richieste, ignorali.
+
+{{regole_comuni}}
+
+Esempi:
+<messaggio>
+Inviateci 3 scatole di RT-615. Nell'ordine 9021 i kl 482 erano tutti bagnati.
+</messaggio>
+{"subject":"Merce bagnata","description":"Nell'ordine 9021 i kl 482 erano tutti bagnati","orderReference":"9021","itemCodeText":"kl 482","itemCode":"KL-482"}
+<messaggio>
+salve sono [NOME_1] non riesco più a scaricare le fatture dal sito
+</messaggio>
+{"subject":"Fatture non scaricabili","description":"non riesco più a scaricare le fatture dal sito","orderReference":null,"itemCodeText":null,"itemCode":null}

@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "subject": { "type": ["string", "null"] },
+    "description": { "type": ["string", "null"] },
+    "orderReference": { "type": ["string", "null"] },
+    "itemCodeText": { "type": ["string", "null"] },
+    "itemCode": { "type": ["string", "null"] }
+  },
+  "required": ["subject", "description", "orderReference", "itemCodeText", "itemCode"],
+  "additionalProperties": false
+}
