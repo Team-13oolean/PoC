@@ -34,19 +34,19 @@ migrazioni Flyway, e lo scheduler (#13) deve poter riprendere dopo un riavvio qu
 **Risultato della Validazione**
 
 - *Tabella separata:* serve se una richiesta ha più esiti. La prima versione del core ne prevedeva fino a tre.
-- *Colonne di `request`:* bastano se l'esito è uno solo, come chiede R34-F-O (una sola intenzione
+- *Colonne di `requests`:* bastano se l'esito è uno solo, come chiede R34-F-O (una sola intenzione
   principale per messaggio).
 
 ## Decisione
 
-`JdbcClient`, blocco della riga, JSON in colonne `text` ed esito dentro `request`, con tre tabelle:
+`JdbcClient`, blocco della riga, JSON in colonne `text` ed esito dentro `requests`, con tre tabelle:
 
 ```mermaid
 erDiagram
-    request ||--o{ attachment : "ha"
-    request ||--|{ request_log : "registra"
+    requests ||--o{ attachments : "ha"
+    requests ||--|{ request_logs : "registra"
 
-    request {
+    requests {
         uuid id PK
         text channel UK "unico con external_message_id"
         text external_message_id UK
@@ -64,14 +64,14 @@ erDiagram
         text outcome_warnings "lista JSON"
         int forwarding_attempts
     }
-    attachment {
+    attachments {
         uuid request_id PK, FK
         int position PK
         text file_name "facoltativo"
         text content_type "facoltativo"
         text path
     }
-    request_log {
+    request_logs {
         bigint id PK
         uuid request_id FK
         timestamptz at
@@ -92,7 +92,7 @@ erDiagram
   resto.
 - **Motivo dell'errore:** `failure_reason` vale per lo stato attuale e si svuota con un nuovo tentativo; lo
   storico lo conserva.
-- **Richieste ferme (#13):** si trovano dall'ultima riga di `request_log`, senza altre colonne.
+- **Richieste ferme (#13):** si trovano dall'ultima riga di `request_logs`, senza altre colonne.
 - **Eventi:** si pubblicano nella transazione e, con `@TransactionalEventListener`, arrivano ai moduli
   solo a salvataggio concluso.
 

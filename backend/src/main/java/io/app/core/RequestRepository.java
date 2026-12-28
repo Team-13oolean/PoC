@@ -34,8 +34,8 @@ class RequestRepository {
     /** @return falso, senza inserire nulla, se il messaggio era già registrato */
     boolean insert(UUID id, NewRequest request, RequestStatus status) {
         int inserted = jdbc.sql("""
-                INSERT INTO request (id, channel, external_message_id, sender, customer_id,
-                                     received_at, content, status)
+                INSERT INTO requests (id, channel, external_message_id, sender, customer_id,
+                                      received_at, content, status)
                 VALUES (:id, :channel, :messageId, :sender, :customerId,
                         :receivedAt, :content, :status)
                 ON CONFLICT (channel, external_message_id) DO NOTHING
@@ -56,7 +56,7 @@ class RequestRepository {
         int position = 1;
         for (Attachment attachment : attachments) {
             jdbc.sql("""
-                    INSERT INTO attachment (request_id, position, file_name, content_type, path)
+                    INSERT INTO attachments (request_id, position, file_name, content_type, path)
                     VALUES (:requestId, :position, :fileName, :contentType, :path)
                     """)
                     .param("requestId", requestId)
@@ -69,7 +69,7 @@ class RequestRepository {
     }
 
     Optional<Request> find(UUID id) {
-        return jdbc.sql("SELECT * FROM request WHERE id = :id")
+        return jdbc.sql("SELECT * FROM requests WHERE id = :id")
                 .param("id", id)
                 .query(this::toRequest)
                 .optional();
@@ -80,21 +80,21 @@ class RequestRepository {
      * la stessa richiesta aspetta, e poi la trova aggiornata.
      */
     Optional<Request> findAndLock(UUID id) {
-        return jdbc.sql("SELECT * FROM request WHERE id = :id FOR UPDATE")
+        return jdbc.sql("SELECT * FROM requests WHERE id = :id FOR UPDATE")
                 .param("id", id)
                 .query(this::toRequest)
                 .optional();
     }
 
     List<Request> findAll() {
-        return jdbc.sql("SELECT * FROM request ORDER BY received_at, id")
+        return jdbc.sql("SELECT * FROM requests ORDER BY received_at, id")
                 .query(this::toRequest)
                 .list();
     }
 
     /** Salva insieme stato e motivo: {@code null} cancella quello di un errore ormai superato. */
     void saveStatus(UUID id, RequestStatus status, String failureReason) {
-        jdbc.sql("UPDATE request SET status = :status, failure_reason = :reason WHERE id = :id")
+        jdbc.sql("UPDATE requests SET status = :status, failure_reason = :reason WHERE id = :id")
                 .param("status", status.name())
                 .param("reason", clean(failureReason))
                 .param("id", id)
@@ -102,14 +102,14 @@ class RequestRepository {
     }
 
     void saveExtractedText(UUID id, String extractedText) {
-        jdbc.sql("UPDATE request SET extracted_text = :text WHERE id = :id")
+        jdbc.sql("UPDATE requests SET extracted_text = :text WHERE id = :id")
                 .param("text", clean(extractedText))
                 .param("id", id)
                 .update();
     }
 
     void saveInterpretation(UUID id, String interpretationJson) {
-        jdbc.sql("UPDATE request SET interpretation_json = :json WHERE id = :id")
+        jdbc.sql("UPDATE requests SET interpretation_json = :json WHERE id = :id")
                 .param("json", clean(interpretationJson))
                 .param("id", id)
                 .update();
@@ -117,7 +117,7 @@ class RequestRepository {
 
     void saveOutcome(UUID id, Outcome outcome) {
         jdbc.sql("""
-                UPDATE request
+                UPDATE requests
                 SET outcome_type = :type, outcome_json = :json, outcome_errors = :errors,
                     outcome_warnings = :warnings
                 WHERE id = :id
@@ -131,7 +131,7 @@ class RequestRepository {
     }
 
     void saveForwardingAttempts(UUID id, int attempts) {
-        jdbc.sql("UPDATE request SET forwarding_attempts = :attempts WHERE id = :id")
+        jdbc.sql("UPDATE requests SET forwarding_attempts = :attempts WHERE id = :id")
                 .param("attempts", attempts)
                 .param("id", id)
                 .update();
@@ -139,7 +139,7 @@ class RequestRepository {
 
     void insertLogEntry(UUID requestId, RequestLogEntry entry) {
         jdbc.sql("""
-                INSERT INTO request_log (request_id, at, from_status, to_status, detail)
+                INSERT INTO request_logs (request_id, at, from_status, to_status, detail)
                 VALUES (:requestId, :at, :from, :to, :detail)
                 """)
                 .param("requestId", requestId)
@@ -151,7 +151,7 @@ class RequestRepository {
     }
 
     List<RequestLogEntry> history(UUID requestId) {
-        return jdbc.sql("SELECT * FROM request_log WHERE request_id = :requestId ORDER BY id")
+        return jdbc.sql("SELECT * FROM request_logs WHERE request_id = :requestId ORDER BY id")
                 .param("requestId", requestId)
                 .query(RequestRepository::toLogEntry)
                 .list();
@@ -177,7 +177,7 @@ class RequestRepository {
     }
 
     private List<Attachment> attachments(UUID requestId) {
-        return jdbc.sql("SELECT * FROM attachment WHERE request_id = :requestId ORDER BY position")
+        return jdbc.sql("SELECT * FROM attachments WHERE request_id = :requestId ORDER BY position")
                 .param("requestId", requestId)
                 .query((row, rowNumber) -> new Attachment(
                         row.getString("file_name"),

@@ -74,7 +74,7 @@ class RequestServiceImplIT {
 
     @BeforeEach
     void startFromEmptyTables() {
-        jdbc.sql("TRUNCATE request CASCADE").update();
+        jdbc.sql("TRUNCATE requests CASCADE").update();
         events = delivered.events;
         events.clear();
     }

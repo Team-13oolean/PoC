@@ -98,9 +98,9 @@ Il motivo di `markFailed` indica l'elemento che ha causato il problema (R56-F-O)
 
 | Tabella | Contenuto |
 | --- | --- |
-| `request` | una riga per richiesta, con stato attuale, esito e tentativi di inoltro |
-| `attachment` | nome, tipo e percorso degli allegati: i file stanno su disco |
-| `request_log` | storico: una riga per ogni passaggio |
+| `requests` | una riga per richiesta, con stato attuale, esito e tentativi di inoltro |
+| `attachments` | nome, tipo e percorso degli allegati: i file stanno su disco |
+| `request_logs` | storico: una riga per ogni passaggio |
 
 - **`RequestServiceImpl`** applica le regole e pubblica gli eventi. Ogni suo metodo è una transazione:
   si salva tutto o niente.
@@ -210,7 +210,7 @@ cd infrastructure && docker compose up -d app-db
 cd ../backend && ./mvnw spring-boot:run
 
 # Vedere le richieste salvate
-docker exec app-postgres psql -U app_user -d app_db -c "SELECT id, status, sender FROM request"
+docker exec app-postgres psql -U app_user -d app_db -c "SELECT id, status, sender FROM requests"
 
 # Eseguire i test: serve Docker avviato, non docker compose
 cd backend && ./mvnw verify

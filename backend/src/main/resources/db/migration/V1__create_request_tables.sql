@@ -1,7 +1,7 @@
 -- Tabelle del nucleo comune. Scelte motivate in docs/decisioni/002-persistenza-richieste.md
 -- Flyway esegue ogni file una volta sola: per cambiare lo schema si aggiunge un file V2__...sql
 
-CREATE TABLE request (
+CREATE TABLE requests (
     id                  uuid PRIMARY KEY,
     channel             text NOT NULL,
     external_message_id text NOT NULL,
@@ -24,8 +24,8 @@ CREATE TABLE request (
 );
 
 -- Solo i dati degli allegati: i file stanno su disco, in path
-CREATE TABLE attachment (
-    request_id   uuid NOT NULL REFERENCES request (id),
+CREATE TABLE attachments (
+    request_id   uuid NOT NULL REFERENCES requests (id),
     position     int  NOT NULL,
     file_name    text,
     content_type text,
@@ -33,9 +33,9 @@ CREATE TABLE attachment (
     PRIMARY KEY (request_id, position)
 );
 
-CREATE TABLE request_log (
+CREATE TABLE request_logs (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    request_id  uuid NOT NULL REFERENCES request (id),
+    request_id  uuid NOT NULL REFERENCES requests (id),
     at          timestamptz NOT NULL,
     from_status text,
     to_status   text NOT NULL,
