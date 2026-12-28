@@ -46,16 +46,16 @@ public class ValidationService {
     public List<Outcome> validate(RequestData request, Interpretation interpretation) {
         List<Outcome> outcomes = new ArrayList<>();
         if (interpretation.order() != null) {
-            List<OutcomeError> missing = requestErrors(request, OutcomeType.ORDINE);
+            List<OutcomeError> missing = requestErrors(request, OutcomeType.ORDER);
             outcomes.addAll(missing.isEmpty()
                     ? orders.validate(request, interpretation.order())
-                    : List.of(failed(OutcomeType.ORDINE, missing)));
+                    : List.of(failed(OutcomeType.ORDER, missing)));
         }
         if (interpretation.ticket() != null) {
-            List<OutcomeError> missing = requestErrors(request, OutcomeType.ASSISTENZA);
+            List<OutcomeError> missing = requestErrors(request, OutcomeType.SUPPORT);
             outcomes.add(missing.isEmpty()
                     ? tickets.validate(request, interpretation.ticket())
-                    : failed(OutcomeType.ASSISTENZA, missing));
+                    : failed(OutcomeType.SUPPORT, missing));
         }
         for (ExtractionFailure failure
                 : Objects.requireNonNullElse(interpretation.failures(), List.<ExtractionFailure>of())) {
@@ -80,7 +80,7 @@ public class ValidationService {
             errors.add(new OutcomeError("idRichiesta", null, ErrorCode.ID_RICHIESTA_ASSENTE,
                     "ID della richiesta mancante", null));
         }
-        if (type != OutcomeType.ALTRO && isBlank(request.customerId())) {
+        if (type != OutcomeType.OTHER && isBlank(request.customerId())) {
             errors.add(new OutcomeError("cliente", null, ErrorCode.CLIENTE_ASSENTE,
                     "ID del cliente mancante", null));
         }
@@ -93,25 +93,25 @@ public class ValidationService {
 
     /** Un messaggio che non è né ordine né assistenza: nessun JSON, il motivo va negli avvisi. */
     private Outcome other(RequestData request, String reason) {
-        List<OutcomeError> missing = requestErrors(request, OutcomeType.ALTRO);
+        List<OutcomeError> missing = requestErrors(request, OutcomeType.OTHER);
         String warning = isBlank(reason) ? "Intenzione non determinabile" : reason;
-        return new Outcome(OutcomeType.ALTRO,
-                missing.isEmpty() ? otherOutcome : OutcomeStatus.NON_RIUSCITA,
+        return new Outcome(OutcomeType.OTHER,
+                missing.isEmpty() ? otherOutcome : OutcomeStatus.FAILED,
                 null, missing, List.of(warning));
     }
 
     private static Outcome failed(OutcomeType type, List<OutcomeError> errors) {
-        return new Outcome(type, OutcomeStatus.NON_RIUSCITA, null, errors, List.of());
+        return new Outcome(type, OutcomeStatus.FAILED, null, errors, List.of());
     }
 
     /** Se un JSON corretto nel contenuto non rispetta lo schema, il difetto è nel nostro codice. */
     private Outcome checkSchema(Outcome outcome) {
-        if (outcome.status() != OutcomeStatus.VALIDATA) {
+        if (outcome.status() != OutcomeStatus.VALIDATED) {
             return outcome;
         }
         List<OutcomeError> errors = schemas.validate(outcome.type(), outcome.json());
         return errors.isEmpty() ? outcome : new Outcome(outcome.type(),
-                OutcomeStatus.DA_VERIFICARE, outcome.json(), errors, outcome.warnings());
+                OutcomeStatus.NEEDS_REVIEW, outcome.json(), errors, outcome.warnings());
     }
 
     private static Outcome withUnhandledPart(Outcome outcome, String unhandledPart) {

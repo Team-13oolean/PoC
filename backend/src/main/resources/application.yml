@@ -23,15 +23,15 @@ app:
     # Tentativi totali per chiamata: si riprova solo per errori tecnici
     max-attempts: ${AI_MAX_ATTEMPTS:3}
   validation:
-    # Esito dei messaggi che non sono né ordini né assistenza: DA_VERIFICARE o NON_RIUSCITA
-    other-outcome: ${VALIDATION_OTHER_OUTCOME:DA_VERIFICARE}
+    # Esito dei messaggi che non sono né ordini né assistenza: NEEDS_REVIEW o FAILED
+    other-outcome: ${VALIDATION_OTHER_OUTCOME:NEEDS_REVIEW}
     item-code:
       # Formato provvisorio, applicato dopo aver tolto spazi e separatori: "ab 123" -> AB-123
       format: "^([A-Z]{2})([0-9]{3})$"
       output: "$1-$2"
     known-units: [pz, pezzi, pezzo, scatole, scatola, confezioni, confezione, kg, m, metri]
     # Parole che confermano una quantità. Se accanto al numero c'è una parola che manca, la riga va in
-    # DA_VERIFICARE e l'errore la riporta. Non aggiungere parole che cambiano il senso del numero:
+    # NEEDS_REVIEW e l'errore la riporta. Non aggiungere parole che cambiano il senso del numero:
     # "da" ("confezioni da 10"), "circa", "per"
     words-before-quantity: [vorrei, vorremmo, voglio, vogliamo, desidero, desideriamo, richiedo,
       richiediamo, serve, servono, servirebbe, servirebbero, occorre, occorrono, manda, mandami,

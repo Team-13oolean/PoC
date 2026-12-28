@@ -45,7 +45,7 @@ class OrderValidator {
     List<Outcome> validate(RequestData request, ExtractedOrder order) {
         List<CheckedLine> lines = checkLines(request.text(), order);
         if (lines.isEmpty()) {
-            return List.of(new Outcome(OutcomeType.ORDINE, OutcomeStatus.NON_RIUSCITA, null,
+            return List.of(new Outcome(OutcomeType.ORDER, OutcomeStatus.FAILED, null,
                     List.of(new OutcomeError("righe", null, ErrorCode.RIGHE_ASSENTI,
                             "Nessuna riga d'ordine trovata", null)), List.of()));
         }
@@ -63,7 +63,7 @@ class OrderValidator {
         List<CheckedLine> discarded = withStatus(lines, false);
         List<Outcome> outcomes = new ArrayList<>();
         if (!valid.isEmpty()) {
-            outcomes.add(new Outcome(OutcomeType.ORDINE, OutcomeStatus.VALIDATA,
+            outcomes.add(new Outcome(OutcomeType.ORDER, OutcomeStatus.VALIDATED,
                     toJson(request, valid, address), List.of(), warnings(valid)));
         }
         if (!discarded.isEmpty()) {
@@ -77,8 +77,8 @@ class OrderValidator {
         List<OutcomeError> errors = new ArrayList<>(orderErrors);
         lines.forEach(line -> errors.addAll(line.errors()));
         boolean useful = lines.stream().anyMatch(line -> line.status() != Status.UNRECOVERABLE);
-        return new Outcome(OutcomeType.ORDINE,
-                useful ? OutcomeStatus.DA_VERIFICARE : OutcomeStatus.NON_RIUSCITA,
+        return new Outcome(OutcomeType.ORDER,
+                useful ? OutcomeStatus.NEEDS_REVIEW : OutcomeStatus.FAILED,
                 useful ? toJson(request, lines, address) : null,
                 List.copyOf(errors), warnings(lines));
     }
@@ -182,7 +182,7 @@ class OrderValidator {
     private static ObjectNode toJson(RequestData request, List<CheckedLine> lines, String address) {
         ObjectNode json = JsonNodeFactory.instance.objectNode()
                 .put("idRichiesta", request.requestId())
-                .put("tipo", OutcomeType.ORDINE.name())
+                .put("tipo", OutcomeType.ORDER.name())
                 .put("cliente", request.customerId());
         ArrayNode rows = json.putArray("righe");
         for (CheckedLine line : lines) {

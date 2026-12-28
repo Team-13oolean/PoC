@@ -22,9 +22,9 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
 /**
- * Ultimo controllo prima di {@code VALIDATA}: struttura, campi obbligatori e tipi del JSON finale.
+ * Ultimo controllo prima di {@code VALIDATED}: struttura, campi obbligatori e tipi del JSON finale.
  *
- * <p>Non si usa sugli esiti {@code DA_VERIFICARE}, dove i campi dubbi sono {@code null}.
+ * <p>Non si usa sugli esiti {@code NEEDS_REVIEW}, dove i campi dubbi sono {@code null}.
  */
 @Component
 public class OutcomeSchemas {
@@ -38,13 +38,13 @@ public class OutcomeSchemas {
                 SpecificationVersion.DRAFT_2020_12,
                 builder -> builder.schemaRegistryConfig(italianMessages));
         this.schemas = Map.of(
-                OutcomeType.ORDINE, load(registry, "ordine"),
-                OutcomeType.ASSISTENZA, load(registry, "assistenza"));
+                OutcomeType.ORDER, load(registry, "ordine"),
+                OutcomeType.SUPPORT, load(registry, "assistenza"));
     }
 
     /**
      * @return gli errori trovati, vuoto se il JSON rispetta lo schema
-     * @throws IllegalArgumentException per {@code ALTRO}, che non produce un JSON
+     * @throws IllegalArgumentException per {@code OTHER}, che non produce un JSON
      */
     public List<OutcomeError> validate(OutcomeType type, JsonNode json) {
         Schema schema = schemas.get(type);

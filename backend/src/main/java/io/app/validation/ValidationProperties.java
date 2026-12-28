@@ -16,7 +16,7 @@ import org.springframework.validation.annotation.Validated;
 /**
  * Regole configurabili della validazione.
  *
- * @param otherOutcome        stato dei messaggi ALTRO
+ * @param otherOutcome        stato dei messaggi OTHER
  * @param knownUnits          unità di misura riconosciute accanto a una quantità
  * @param wordsBeforeQuantity parole che possono precedere una quantità
  * @param wordsAfterQuantity  parole che possono seguirla
@@ -34,9 +34,9 @@ public record ValidationProperties(
         @NotEmpty List<@NotBlank String> orderWords,
         @NotNull Pattern addressPlaceholder) {
 
-    @AssertTrue(message = "other-outcome non può essere VALIDATA")
+    @AssertTrue(message = "other-outcome non può essere VALIDATED")
     public boolean isOtherOutcomeAllowed() {
-        return otherOutcome != OutcomeStatus.VALIDATA;
+        return otherOutcome != OutcomeStatus.VALIDATED;
     }
 
     /**

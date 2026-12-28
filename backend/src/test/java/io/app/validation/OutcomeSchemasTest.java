@@ -23,7 +23,7 @@ class OutcomeSchemasTest {
     private static final String ORDER = """
             {
               "idRichiesta": "REQ-001",
-              "tipo": "ORDINE",
+              "tipo": "ORDER",
               "cliente": "CLI-001",
               "righe": [
                 {
@@ -40,7 +40,7 @@ class OutcomeSchemasTest {
     private static final String TICKET = """
             {
               "idRichiesta": "REQ-002",
-              "tipo": "ASSISTENZA",
+              "tipo": "SUPPORT",
               "cliente": "CLI-001",
               "oggetto": "Merce danneggiata",
               "descrizione": "5 pezzi dell'ordine 4567 arrivati rotti",
@@ -73,20 +73,20 @@ class OutcomeSchemasTest {
     @ParameterizedTest
     @ValueSource(strings = {"idRichiesta", "tipo", "cliente", "righe"})
     void orderFieldsAreRequired(String field) {
-        assertRequired(OutcomeType.ORDINE, order, order, field, "/" + field);
+        assertRequired(OutcomeType.ORDER, order, order, field, "/" + field);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"codiceArticolo", "quantita", "testoOrigine"})
     void lineFieldsAreRequired(String field) {
-        assertRequired(OutcomeType.ORDINE, order, line, field, "/righe/0/" + field);
+        assertRequired(OutcomeType.ORDER, order, line, field, "/righe/0/" + field);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"idRichiesta", "tipo", "cliente", "oggetto", "descrizione",
         "riferimentoOrdine"})
     void ticketFieldsAreRequired(String field) {
-        assertRequired(OutcomeType.ASSISTENZA, ticket, ticket, field, "/" + field);
+        assertRequired(OutcomeType.SUPPORT, ticket, ticket, field, "/" + field);
     }
 
     @ParameterizedTest
@@ -124,13 +124,13 @@ class OutcomeSchemasTest {
 
     @Test
     void theTypeMustMatchTheSchema() {
-        assertThat(schemas.validate(OutcomeType.ASSISTENZA, order)).isNotEmpty();
-        assertThat(schemas.validate(OutcomeType.ORDINE, ticket)).isNotEmpty();
+        assertThat(schemas.validate(OutcomeType.SUPPORT, order)).isNotEmpty();
+        assertThat(schemas.validate(OutcomeType.ORDER, ticket)).isNotEmpty();
     }
 
     @Test
     void otherMessagesHaveNoSchema() {
-        assertThatThrownBy(() -> schemas.validate(OutcomeType.ALTRO, order))
+        assertThatThrownBy(() -> schemas.validate(OutcomeType.OTHER, order))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -160,11 +160,11 @@ class OutcomeSchemasTest {
     }
 
     private List<OutcomeError> validateOrder() {
-        return schemas.validate(OutcomeType.ORDINE, order);
+        return schemas.validate(OutcomeType.ORDER, order);
     }
 
     private List<OutcomeError> validateTicket() {
-        return schemas.validate(OutcomeType.ASSISTENZA, ticket);
+        return schemas.validate(OutcomeType.SUPPORT, ticket);
     }
 
     private static ObjectNode parse(String json) {

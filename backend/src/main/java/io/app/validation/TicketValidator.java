@@ -29,7 +29,7 @@ class TicketValidator {
 
     Outcome validate(RequestData request, ExtractedTicket ticket) {
         if (ValidationService.isBlank(ticket.description())) {
-            return new Outcome(OutcomeType.ASSISTENZA, OutcomeStatus.NON_RIUSCITA, null,
+            return new Outcome(OutcomeType.SUPPORT, OutcomeStatus.FAILED, null,
                     List.of(error("descrizione", ErrorCode.DESCRIZIONE_ASSENTE,
                             "Descrizione del problema mancante", null)), List.of());
         }
@@ -68,14 +68,14 @@ class TicketValidator {
 
         ObjectNode json = JsonNodeFactory.instance.objectNode()
                 .put("idRichiesta", request.requestId())
-                .put("tipo", OutcomeType.ASSISTENZA.name())
+                .put("tipo", OutcomeType.SUPPORT.name())
                 .put("cliente", request.customerId())
                 .put("oggetto", subject)
                 .put("descrizione", description)
                 .put("riferimentoOrdine", orderReference)
                 .put("codiceArticolo", itemCode);
-        return new Outcome(OutcomeType.ASSISTENZA,
-                errors.isEmpty() ? OutcomeStatus.VALIDATA : OutcomeStatus.DA_VERIFICARE,
+        return new Outcome(OutcomeType.SUPPORT,
+                errors.isEmpty() ? OutcomeStatus.VALIDATED : OutcomeStatus.NEEDS_REVIEW,
                 json, List.copyOf(errors), List.of());
     }
 

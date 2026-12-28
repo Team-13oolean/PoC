@@ -22,7 +22,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Qualunque parte del messaggio l'LLM indichi come frase d'origine, e qualunque numero del messaggio
- * legga, una quantità sbagliata non deve mai essere {@code VALIDATA}.
+ * legga, una quantità sbagliata non deve mai essere {@code VALIDATED}.
  */
 class AnyCutTest {
 
@@ -117,6 +117,6 @@ class AnyCutTest {
                         result.put(row.get("codiceArticolo").asText(), outcome.status()));
             }
         }
-        return result.get(code) == OutcomeStatus.VALIDATA;
+        return result.get(code) == OutcomeStatus.VALIDATED;
     }
 }

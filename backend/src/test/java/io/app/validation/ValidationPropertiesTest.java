@@ -19,7 +19,7 @@ class ValidationPropertiesTest {
         context.run(app -> {
             ValidationProperties validation = app.getBean(ValidationProperties.class);
 
-            assertThat(validation.otherOutcome()).isEqualTo(OutcomeStatus.DA_VERIFICARE);
+            assertThat(validation.otherOutcome()).isEqualTo(OutcomeStatus.NEEDS_REVIEW);
             assertThat(validation.knownUnits()).contains("pz", "scatole");
         });
     }
@@ -36,8 +36,8 @@ class ValidationPropertiesTest {
 
     @Test
     void otherMessagesCanNeverBeValidated() {
-        context.withPropertyValues("app.validation.other-outcome=VALIDATA")
+        context.withPropertyValues("app.validation.other-outcome=VALIDATED")
                 .run(app -> assertThat(app).getFailure()
-                        .hasStackTraceContaining("other-outcome non può essere VALIDATA"));
+                        .hasStackTraceContaining("other-outcome non può essere VALIDATED"));
     }
 }

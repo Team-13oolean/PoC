@@ -6,7 +6,7 @@
   "additionalProperties": false,
   "properties": {
     "idRichiesta": { "$ref": "#/$defs/testo" },
-    "tipo": { "const": "ASSISTENZA" },
+    "tipo": { "const": "SUPPORT" },
     "cliente": { "$ref": "#/$defs/testo" },
     "oggetto": { "$ref": "#/$defs/testo" },
     "descrizione": { "$ref": "#/$defs/testo" },

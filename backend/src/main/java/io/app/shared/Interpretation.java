@@ -7,7 +7,7 @@ import java.util.List;
  *
  * @param order         {@code null} se non c'è un ordine
  * @param ticket        {@code null} se non c'è un'assistenza
- * @param otherReason   motivo, valorizzato solo per ALTRO
+ * @param otherReason   motivo, valorizzato solo per OTHER
  * @param unhandledPart parte non pertinente accanto a un ordine o a un'assistenza: diventa un avviso
  * @param failures      estrazioni fallite per errore tecnico
  */

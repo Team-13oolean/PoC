@@ -6,7 +6,7 @@
   "additionalProperties": false,
   "properties": {
     "idRichiesta": { "$ref": "#/$defs/testo" },
-    "tipo": { "const": "ORDINE" },
+    "tipo": { "const": "ORDER" },
     "cliente": { "$ref": "#/$defs/testo" },
     "righe": {
       "type": "array",

@@ -1,11 +1,11 @@
 package io.app.validation;
 
-import static io.app.shared.OutcomeStatus.DA_VERIFICARE;
-import static io.app.shared.OutcomeStatus.NON_RIUSCITA;
-import static io.app.shared.OutcomeStatus.VALIDATA;
-import static io.app.shared.OutcomeType.ALTRO;
-import static io.app.shared.OutcomeType.ASSISTENZA;
-import static io.app.shared.OutcomeType.ORDINE;
+import static io.app.shared.OutcomeStatus.FAILED;
+import static io.app.shared.OutcomeStatus.NEEDS_REVIEW;
+import static io.app.shared.OutcomeStatus.VALIDATED;
+import static io.app.shared.OutcomeType.ORDER;
+import static io.app.shared.OutcomeType.OTHER;
+import static io.app.shared.OutcomeType.SUPPORT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Arrays;
@@ -30,7 +30,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Casi O, DIV, S, M e ALT di docs/casi-di-test.md, con ciò che l'LLM ha letto già pronto. */
 class ValidationServiceTest {
 
-    private final ValidationService service = service(DA_VERIFICARE);
+    private final ValidationService service = service(NEEDS_REVIEW);
 
     // --- Ordini
 
@@ -39,9 +39,9 @@ class ValidationServiceTest {
         Outcome outcome = order("Mi servono 10 pezzi di AB-123",
                 line("AB-123", 10, "pezzi", "Mi servono 10 pezzi di AB-123"));
 
-        assertThat(outcome.status()).isEqualTo(VALIDATA);
+        assertThat(outcome.status()).isEqualTo(VALIDATED);
         assertThat(outcome.errors()).isEmpty();
-        assertThat(outcome.json()).hasToString("{\"idRichiesta\":\"REQ-001\",\"tipo\":\"ORDINE\","
+        assertThat(outcome.json()).hasToString("{\"idRichiesta\":\"REQ-001\",\"tipo\":\"ORDER\","
                 + "\"cliente\":\"CLI-001\",\"righe\":[{\"codiceArticolo\":\"AB-123\",\"quantita\":10,"
                 + "\"unitaMisura\":\"pezzi\",\"testoOrigine\":\"Mi servono 10 pezzi di AB-123\","
                 + "\"descrizione\":null}],\"spedizione\":{\"indirizzo\":null}}");
@@ -58,7 +58,7 @@ class ValidationServiceTest {
         Outcome outcome = order(text,
                 new ExtractedLine("AB-123", codeText, quantity, null, text, null));
 
-        assertThat(outcome.status()).isEqualTo(VALIDATA);
+        assertThat(outcome.status()).isEqualTo(VALIDATED);
         assertThat(outcome.json().at("/righe/0/codiceArticolo").asText()).isEqualTo("AB-123");
         assertThat(outcome.json().at("/righe/0/quantita").asInt()).isEqualTo(quantity);
         assertThat(outcome.json().at("/righe/0/unitaMisura").isNull()).isTrue();
@@ -81,7 +81,7 @@ class ValidationServiceTest {
         Outcome outcome = order(text,
                 new ExtractedLine(code, codeText, quantity, null, text, null));
 
-        assertThat(outcome.status()).isEqualTo(DA_VERIFICARE);
+        assertThat(outcome.status()).isEqualTo(NEEDS_REVIEW);
         assertThat(codes(outcome)).containsExactly(expected);
         // Il campo dubbio è null nel JSON: il valore letto sta solo nell'errore
         String field = expected.name().startsWith("CODICE") ? "codiceArticolo" : "quantita";
@@ -94,7 +94,7 @@ class ValidationServiceTest {
         String text = "Vorrei ordinare le viti lunghe";
         Outcome outcome = order(text, new ExtractedLine(null, null, null, null, text, "viti"));
 
-        assertThat(outcome.status()).isEqualTo(NON_RIUSCITA);
+        assertThat(outcome.status()).isEqualTo(FAILED);
         assertThat(outcome.json()).isNull();
         assertThat(codes(outcome))
                 .containsExactly(ErrorCode.CODICE_ASSENTE, ErrorCode.QUANTITA_ASSENTE);
@@ -105,7 +105,7 @@ class ValidationServiceTest {
         Outcome outcome = order("5 AB-123 e altri 3 AB-123",
                 line("AB-123", 5, null, "5 AB-123"), line("AB-123", 3, null, "altri 3 AB-123"));
 
-        assertThat(outcome.status()).isEqualTo(VALIDATA);
+        assertThat(outcome.status()).isEqualTo(VALIDATED);
         assertThat(outcome.json().at("/righe/0/quantita").asInt()).isEqualTo(5);
         assertThat(outcome.json().at("/righe/1/quantita").asInt()).isEqualTo(3);
     }
@@ -115,7 +115,7 @@ class ValidationServiceTest {
         Outcome outcome = only(validate("10 AB-123 da spedire a [INDIRIZZO_1]", new ExtractedOrder(
                 List.of(line("AB-123", 10, null, "10 AB-123")), "[INDIRIZZO_1]"), null));
 
-        assertThat(outcome.status()).isEqualTo(VALIDATA);
+        assertThat(outcome.status()).isEqualTo(VALIDATED);
         assertThat(outcome.json().at("/spedizione/indirizzo").asText()).isEqualTo("[INDIRIZZO_1]");
     }
 
@@ -126,7 +126,7 @@ class ValidationServiceTest {
                 new ExtractedOrder(List.of(line("AB-123", 10, null, "10 AB-123"),
                         line("CD-456", null, null, "CD-456")), "[INDIRIZZO_2]"), null));
 
-        assertThat(outcome.status()).isEqualTo(DA_VERIFICARE);
+        assertThat(outcome.status()).isEqualTo(NEEDS_REVIEW);
         assertThat(outcome.json().at("/righe")).hasSize(2);
         assertThat(outcome.json().at("/spedizione/indirizzo").isNull()).isTrue();
         assertThat(codes(outcome)).contains(ErrorCode.SEGNAPOSTO_INESISTENTE);
@@ -137,7 +137,7 @@ class ValidationServiceTest {
         Outcome outcome = order("Mandami 10 AB-123",
                 line("AB-123", 10, "scatole", "Mandami 10 AB-123"));
 
-        assertThat(outcome.status()).isEqualTo(VALIDATA);
+        assertThat(outcome.status()).isEqualTo(VALIDATED);
         assertThat(outcome.json().at("/righe/0/unitaMisura").isNull()).isTrue();
         assertThat(outcome.warnings()).hasSize(1).first().asString().contains("scatole");
     }
@@ -148,7 +148,7 @@ class ValidationServiceTest {
     void o19SourceNotInTheText(String source) {
         Outcome outcome = order("Mandami 10 AB-123", line("AB-123", 10, null, source));
 
-        assertThat(outcome.status()).isEqualTo(DA_VERIFICARE);
+        assertThat(outcome.status()).isEqualTo(NEEDS_REVIEW);
         assertThat(codes(outcome)).containsExactly(ErrorCode.TESTO_ORIGINE_NON_TROVATO);
         assertThat(outcome.json().at("/righe/0/testoOrigine").isNull()).isTrue();
     }
@@ -158,7 +158,7 @@ class ValidationServiceTest {
         Outcome outcome = order("2 scatole da 12 di AB-123",
                 line("AB-123", 12, null, "12 di AB-123"));
 
-        assertThat(outcome.status()).isEqualTo(DA_VERIFICARE);
+        assertThat(outcome.status()).isEqualTo(NEEDS_REVIEW);
         assertThat(codes(outcome)).containsExactly(ErrorCode.QUANTITA_AMBIGUA);
     }
 
@@ -168,7 +168,7 @@ class ValidationServiceTest {
                 new ExtractedLine(null, null, 2, "scatole", "2 scatole", null),
                 line("AB-123", 12, null, "12 di AB-123")), null), null);
 
-        assertThat(outcomes).extracting(Outcome::status).doesNotContain(VALIDATA);
+        assertThat(outcomes).extracting(Outcome::status).doesNotContain(VALIDATED);
     }
 
     // --- Divisione
@@ -177,7 +177,7 @@ class ValidationServiceTest {
     void div1ValidAndPartialLines() {
         List<Outcome> outcomes = split(null, "AB-101", "AB-102", "AB-103", "AB-104", "partial");
 
-        assertThat(outcomes).extracting(Outcome::status).containsExactly(VALIDATA, DA_VERIFICARE);
+        assertThat(outcomes).extracting(Outcome::status).containsExactly(VALIDATED, NEEDS_REVIEW);
         assertThat(outcomes.get(0).json().at("/righe")).hasSize(4);
         assertThat(outcomes.get(0).errors()).isEmpty();
         assertThat(outcomes.get(1).json().at("/righe")).hasSize(1);
@@ -189,7 +189,7 @@ class ValidationServiceTest {
     void div2ValidAndEmptyLines() {
         List<Outcome> outcomes = split(null, "AB-101", "AB-102", "AB-103", "AB-104", "empty");
 
-        assertThat(outcomes).extracting(Outcome::status).containsExactly(VALIDATA, NON_RIUSCITA);
+        assertThat(outcomes).extracting(Outcome::status).containsExactly(VALIDATED, FAILED);
         assertThat(outcomes.get(0).json().at("/righe")).hasSize(4);
         assertThat(outcomes.get(1).errors()).extracting(OutcomeError::line).containsOnly(5);
     }
@@ -198,14 +198,14 @@ class ValidationServiceTest {
     void div3PartialAndEmptyLinesStayTogether() {
         List<Outcome> outcomes = split(null, "AB-101", "AB-102", "AB-103", "partial", "empty");
 
-        assertThat(outcomes).extracting(Outcome::status).containsExactly(VALIDATA, DA_VERIFICARE);
+        assertThat(outcomes).extracting(Outcome::status).containsExactly(VALIDATED, NEEDS_REVIEW);
         assertThat(outcomes.get(0).json().at("/righe")).hasSize(3);
         assertThat(outcomes.get(1).json().at("/righe")).hasSize(2);
     }
 
     @Test
     void div4OnlyPartialLines() {
-        assertThat(only(split(null, "partial", "partial")).status()).isEqualTo(DA_VERIFICARE);
+        assertThat(only(split(null, "partial", "partial")).status()).isEqualTo(NEEDS_REVIEW);
     }
 
     @ParameterizedTest
@@ -215,7 +215,7 @@ class ValidationServiceTest {
         Outcome outcome = only(validate("Vorrei fare un ordine",
                 new ExtractedOrder(lines == null ? null : List.of(), null), null));
 
-        assertThat(outcome.status()).isEqualTo(NON_RIUSCITA);
+        assertThat(outcome.status()).isEqualTo(FAILED);
         assertThat(codes(outcome)).containsExactly(ErrorCode.RIGHE_ASSENTI);
     }
 
@@ -234,7 +234,7 @@ class ValidationServiceTest {
         Outcome outcome = ticket("5 pezzi dell'ordine 4567 sono arrivati rotti",
                 ticketFor("4567"));
 
-        assertThat(outcome.status()).isEqualTo(VALIDATA);
+        assertThat(outcome.status()).isEqualTo(VALIDATED);
         assertThat(outcome.json().get("riferimentoOrdine").asText()).isEqualTo("4567");
     }
 
@@ -249,7 +249,7 @@ class ValidationServiceTest {
     void orderReferenceMissingOrWrong(String id, String text, String reference) {
         Outcome outcome = ticket(text, ticketFor(reference));
 
-        assertThat(outcome.status()).isEqualTo(DA_VERIFICARE);
+        assertThat(outcome.status()).isEqualTo(NEEDS_REVIEW);
         assertThat(codes(outcome)).containsExactly(ErrorCode.RIFERIMENTO_ORDINE_ASSENTE);
         assertThat(outcome.json().get("riferimentoOrdine").isNull()).isTrue();
     }
@@ -268,7 +268,7 @@ class ValidationServiceTest {
         Outcome outcome = ticket("L'ordine 4567 è rotto",
                 new ExtractedTicket(null, " ", null, null, null));
 
-        assertThat(outcome.status()).isEqualTo(NON_RIUSCITA);
+        assertThat(outcome.status()).isEqualTo(FAILED);
         assertThat(codes(outcome)).containsExactly(ErrorCode.DESCRIZIONE_ASSENTE);
     }
 
@@ -277,7 +277,7 @@ class ValidationServiceTest {
         Outcome outcome = ticket("L'ordine 4567 per [NOME_1] è rotto, codice AB-12",
                 new ExtractedTicket(null, "Rotto, segnala [NOME_2]", "4567", "AB-12", "AB-12"));
 
-        assertThat(outcome.status()).isEqualTo(DA_VERIFICARE);
+        assertThat(outcome.status()).isEqualTo(NEEDS_REVIEW);
         assertThat(codes(outcome)).containsExactly(ErrorCode.OGGETTO_ASSENTE,
                 ErrorCode.SEGNAPOSTO_INESISTENTE, ErrorCode.CODICE_FUORI_FORMATO);
     }
@@ -286,15 +286,15 @@ class ValidationServiceTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', nullValues = "-", value = {
-        "M1 | Mandatemi 5 AB-123, e l'ultimo pacco era rotto     | -    | DA_VERIFICARE",
-        "M2 | Mandatemi 5 AB-123. L'ordine 4567 è arrivato rotto | 4567 | VALIDATA"
+        "M1 | Mandatemi 5 AB-123, e l'ultimo pacco era rotto     | -    | NEEDS_REVIEW",
+        "M2 | Mandatemi 5 AB-123. L'ordine 4567 è arrivato rotto | 4567 | VALIDATED"
     })
     void orderAndTicket(String id, String text, String reference, OutcomeStatus ticketStatus) {
         List<Outcome> outcomes = validate(text, new ExtractedOrder(
                 List.of(line("AB-123", 5, null, "Mandatemi 5 AB-123")), null), ticketFor(reference));
 
-        assertThat(outcomes).extracting(Outcome::type).containsExactly(ORDINE, ASSISTENZA);
-        assertThat(outcomes).extracting(Outcome::status).containsExactly(VALIDATA, ticketStatus);
+        assertThat(outcomes).extracting(Outcome::type).containsExactly(ORDER, SUPPORT);
+        assertThat(outcomes).extracting(Outcome::status).containsExactly(VALIDATED, ticketStatus);
     }
 
     @Test
@@ -306,9 +306,9 @@ class ValidationServiceTest {
                 ticketFor(null));
 
         assertThat(outcomes).extracting(Outcome::type)
-                .containsExactly(ORDINE, ORDINE, ASSISTENZA);
+                .containsExactly(ORDER, ORDER, SUPPORT);
         assertThat(outcomes).extracting(Outcome::status)
-                .containsExactly(VALIDATA, DA_VERIFICARE, DA_VERIFICARE);
+                .containsExactly(VALIDATED, NEEDS_REVIEW, NEEDS_REVIEW);
     }
 
     @Test
@@ -316,22 +316,22 @@ class ValidationServiceTest {
         List<Outcome> outcomes = service.validate(request("Mandatemi 5 AB-123, pacco rotto"),
                 new Interpretation(new ExtractedOrder(
                         List.of(line("AB-123", 5, null, "Mandatemi 5 AB-123")), null), null, null,
-                        null, List.of(new ExtractionFailure(ASSISTENZA, "timeout"))));
+                        null, List.of(new ExtractionFailure(SUPPORT, "timeout"))));
 
-        assertThat(outcomes).extracting(Outcome::type).containsExactly(ORDINE, ASSISTENZA);
-        assertThat(outcomes).extracting(Outcome::status).containsExactly(VALIDATA, NON_RIUSCITA);
+        assertThat(outcomes).extracting(Outcome::type).containsExactly(ORDER, SUPPORT);
+        assertThat(outcomes).extracting(Outcome::status).containsExactly(VALIDATED, FAILED);
         assertThat(codes(outcomes.get(1))).containsExactly(ErrorCode.ERRORE_TECNICO_LLM);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"DA_VERIFICARE", "NON_RIUSCITA"})
+    @ValueSource(strings = {"NEEDS_REVIEW", "FAILED"})
     void alt1OtherMessagesFollowTheConfiguration(OutcomeStatus configured) {
-        // Per ALTRO il cliente non è richiesto
+        // Per OTHER il cliente non è richiesto
         Outcome outcome = only(service(configured).validate(
                 new RequestData("REQ-001", null, "Quanto costano 10 AB-123?"),
                 new Interpretation(null, null, "Richiesta di prezzi", null, List.of())));
 
-        assertThat(outcome.type()).isEqualTo(ALTRO);
+        assertThat(outcome.type()).isEqualTo(OTHER);
         assertThat(outcome.status()).isEqualTo(configured);
         assertThat(outcome.json()).isNull();
         assertThat(outcome.warnings()).containsExactly("Richiesta di prezzi");
@@ -345,7 +345,7 @@ class ValidationServiceTest {
                         List.of(line("AB-123", 5, null, "Mandatemi 5 AB-123")), null), null, null,
                         "Quanto costa il CD-456?", List.of())));
 
-        assertThat(outcome.status()).isEqualTo(VALIDATA);
+        assertThat(outcome.status()).isEqualTo(VALIDATED);
         assertThat(outcome.warnings()).hasSize(1).first().asString().contains("CD-456");
     }
 
@@ -363,7 +363,7 @@ class ValidationServiceTest {
                         ticketFor("4567"), null, null, null));
 
         assertThat(outcomes).hasSize(2).allSatisfy(outcome -> {
-            assertThat(outcome.status()).isEqualTo(NON_RIUSCITA);
+            assertThat(outcome.status()).isEqualTo(FAILED);
             assertThat(codes(outcome)).containsExactly(expected);
         });
     }

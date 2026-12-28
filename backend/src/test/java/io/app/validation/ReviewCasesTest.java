@@ -106,7 +106,7 @@ class ReviewCasesTest {
         Outcome outcome = order(text, new ExtractedLine(
                 code, codeText, quantity, null, source == null ? text : source, null));
 
-        assertThat(outcome.status()).isEqualTo(OutcomeStatus.DA_VERIFICARE);
+        assertThat(outcome.status()).isEqualTo(OutcomeStatus.NEEDS_REVIEW);
         assertThat(outcome.json().at("/righe/0/quantita").isNull()).isTrue();
     }
 
@@ -143,20 +143,20 @@ class ReviewCasesTest {
                 "AB-123", codeText, quantity, null, source == null ? text : source, null));
 
         assertThat(outcome.errors()).isEmpty();
-        assertThat(outcome.status()).isEqualTo(OutcomeStatus.VALIDATA);
+        assertThat(outcome.status()).isEqualTo(OutcomeStatus.VALIDATED);
         assertThat(outcome.json().at("/righe/0/quantita").asInt()).isEqualTo(quantity);
     }
 
     /** Le parole della descrizione letta dall'LLM sono note, ma non possono coprire un dubbio. */
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', value = {
-        "AB-123 Vite zincata 10 pz       | Vite zincata       | VALIDATA",
-        "10 rondelle AB-123              | rondelle           | VALIDATA",
-        "AB-123 Vite zincata 10 pz       |                    | DA_VERIFICARE",
-        "AB-123 Vite zincata 10          | Vite zincata       | DA_VERIFICARE",
-        "AB-123 Vite zincata 10 pz       | Vite inox zincata  | DA_VERIFICARE",
-        "AB-123 scatola da 10 pz         | scatola da 10 pz   | DA_VERIFICARE",
-        "AB-123 vite forse 10 pz         | vite forse         | DA_VERIFICARE"
+        "AB-123 Vite zincata 10 pz       | Vite zincata       | VALIDATED",
+        "10 rondelle AB-123              | rondelle           | VALIDATED",
+        "AB-123 Vite zincata 10 pz       |                    | NEEDS_REVIEW",
+        "AB-123 Vite zincata 10          | Vite zincata       | NEEDS_REVIEW",
+        "AB-123 Vite zincata 10 pz       | Vite inox zincata  | NEEDS_REVIEW",
+        "AB-123 scatola da 10 pz         | scatola da 10 pz   | NEEDS_REVIEW",
+        "AB-123 vite forse 10 pz         | vite forse         | NEEDS_REVIEW"
     })
     void descriptionWordsAreKnown(String text, String description, OutcomeStatus expected) {
         Outcome outcome = order(text,
@@ -204,9 +204,9 @@ class ReviewCasesTest {
         List<Outcome> swapped = lines(text, line("AB-123", 3, strip(all.substring(0, second))),
                 line("CD-456", 5, strip(all.substring(second))));
 
-        assertThat(right).extracting(Outcome::status).containsExactly(OutcomeStatus.VALIDATA);
+        assertThat(right).extracting(Outcome::status).containsExactly(OutcomeStatus.VALIDATED);
         assertThat(swapped).extracting(Outcome::status)
-                .containsExactly(OutcomeStatus.DA_VERIFICARE);
+                .containsExactly(OutcomeStatus.NEEDS_REVIEW);
     }
 
     @Test
@@ -214,7 +214,7 @@ class ReviewCasesTest {
         String text = "2 scatole da 12 di AB-123";
 
         assertThat(lines(text, line("AB-123", 12, "12 di AB-123"), line("AB-123", 12, text)))
-                .extracting(Outcome::status).containsExactly(OutcomeStatus.DA_VERIFICARE);
+                .extracting(Outcome::status).containsExactly(OutcomeStatus.NEEDS_REVIEW);
     }
 
     @Test
@@ -223,7 +223,7 @@ class ReviewCasesTest {
                 line("AB-123", 5, "Mandami 5 AB-123"), line("AB-123", 5, "5 AB-123"));
 
         assertThat(outcomes).extracting(Outcome::status)
-                .containsExactly(OutcomeStatus.VALIDATA, OutcomeStatus.DA_VERIFICARE);
+                .containsExactly(OutcomeStatus.VALIDATED, OutcomeStatus.NEEDS_REVIEW);
         assertThat(outcomes.get(0).json().at("/righe")).hasSize(1);
     }
 
@@ -232,7 +232,7 @@ class ReviewCasesTest {
         List<Outcome> outcomes = lines("5 AB-123\n5 AB-123",
                 line("AB-123", 5, "5 AB-123"), line("AB-123", 5, "5 AB-123"));
 
-        assertThat(outcomes).extracting(Outcome::status).containsExactly(OutcomeStatus.VALIDATA);
+        assertThat(outcomes).extracting(Outcome::status).containsExactly(OutcomeStatus.VALIDATED);
         assertThat(outcomes.get(0).json().at("/righe")).hasSize(2);
     }
 
@@ -242,7 +242,7 @@ class ReviewCasesTest {
         String text = "AB-123\nCD-456\n10\n5";
 
         assertThat(lines(text, line(code, quantity, text))).extracting(Outcome::status)
-                .containsExactly(OutcomeStatus.DA_VERIFICARE);
+                .containsExactly(OutcomeStatus.NEEDS_REVIEW);
     }
 
     // --- Codice dettato
@@ -256,7 +256,7 @@ class ReviewCasesTest {
     void r7ACodeNextToANumberIsAmbiguous(String text, String codeText, String code, int quantity) {
         Outcome outcome = order(text, new ExtractedLine(code, codeText, quantity, null, text, null));
 
-        assertThat(outcome.status()).isEqualTo(OutcomeStatus.DA_VERIFICARE);
+        assertThat(outcome.status()).isEqualTo(OutcomeStatus.NEEDS_REVIEW);
         assertThat(codes(outcome)).contains(ErrorCode.CODICE_AMBIGUO);
     }
 
@@ -311,7 +311,7 @@ class ReviewCasesTest {
         Outcome outcome = ticket(text,
                 new ExtractedTicket("Rotto", "Pacco rotto", reference, null, null));
 
-        assertThat(outcome.status()).isEqualTo(OutcomeStatus.VALIDATA);
+        assertThat(outcome.status()).isEqualTo(OutcomeStatus.VALIDATED);
     }
 
     // --- Indirizzo, unità e testo assente
@@ -325,7 +325,7 @@ class ReviewCasesTest {
                 null, List.of()));
 
         assertThat(outcomes).extracting(Outcome::status)
-                .containsExactly(OutcomeStatus.DA_VERIFICARE);
+                .containsExactly(OutcomeStatus.NEEDS_REVIEW);
         assertThat(codes(outcomes.get(0))).containsExactly(ErrorCode.SEGNAPOSTO_INESISTENTE);
     }
 
@@ -339,7 +339,7 @@ class ReviewCasesTest {
     void r14TheUnitIsNextToTheQuantity(String text, String unit, String expected) {
         Outcome outcome = order(text, new ExtractedLine("AB-123", "AB-123", 10, unit, text, null));
 
-        assertThat(outcome.status()).isEqualTo(OutcomeStatus.VALIDATA);
+        assertThat(outcome.status()).isEqualTo(OutcomeStatus.VALIDATED);
         assertThat(outcome.json().at("/righe/0/unitaMisura").asText(null)).isEqualTo(expected);
         assertThat(outcome.warnings()).hasSize(expected == null ? 1 : 0);
     }
@@ -352,7 +352,7 @@ class ReviewCasesTest {
                 new ExtractedTicket("Rotto", "Pacco rotto", "4567", null, null), null, null, null));
 
         assertThat(outcomes).hasSize(2).allSatisfy(outcome -> {
-            assertThat(outcome.status()).isEqualTo(OutcomeStatus.NON_RIUSCITA);
+            assertThat(outcome.status()).isEqualTo(OutcomeStatus.FAILED);
             assertThat(codes(outcome)).containsExactly(ErrorCode.TESTO_VUOTO);
         });
     }
