@@ -11,6 +11,11 @@ spring:
     virtual:
       # Virtual Threads di Java 21 per gestire molte richieste concorrenti
       enabled: true
+  datasource:
+    # Di default il PostgreSQL di infrastructure/docker-compose.yml, con le stesse variabili
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:app_db}
+    username: ${DB_USER:app_user}
+    password: ${DB_PASSWORD:app_dev_secret}
 
 app:
   core:
@@ -27,7 +32,7 @@ app:
       # Di default punta a WireMock, che simula il servizio B2B
       base-url: ${ERP_BASE_URL:http://localhost:8089}
       api-key: ${ERP_API_KEY:dev-mock-api-key}
-      # Invii per ogni esito, compreso il primo: poi la richiesta resta FORWARDING_FAILED
+      # Invii per ogni richiesta, compreso il primo: poi resta FORWARDING_FAILED
       max-tentativi-inoltro: ${ERP_MAX_ATTEMPTS:3}
   ingestion:
     mail:

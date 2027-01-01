@@ -1,0 +1,5 @@
+# Vale per tutti i test che avviano Spring e sostituisce i valori di src/main/resources.
+# Il prefisso jdbc:tc: fa avviare a Testcontainers un PostgreSQL temporaneo: serve solo Docker.
+spring:
+  datasource:
+    url: jdbc:tc:postgresql:16-alpine:///app_db

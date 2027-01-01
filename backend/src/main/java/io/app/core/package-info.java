@@ -9,18 +9,22 @@
  * register        -&gt; RequestReceived    -&gt; estrazione
  * markExtracted   -&gt; RequestExtracted   -&gt; interpretazione
  * markInterpreted -&gt; RequestInterpreted -&gt; validazione
- * markValidated   -&gt; RequestValidated   -&gt; integrazione B2B (se un esito è VALIDATED)
+ * markValidated   -&gt; RequestValidated   -&gt; integrazione B2B
  * retryForwarding -&gt; RequestValidated   -&gt; integrazione B2B (nuovo tentativo)
  * </pre>
  *
- * <p>La Validazione produce da uno a tre {@linkplain io.app.core.Outcome esiti}, ciascuno con il suo
- * stato, e l'inoltro si segna esito per esito. La guida completa è in
+ * <p>{@code markFailed}, {@code markNeedsReview}, {@code markForwarded} e
+ * {@code markForwardingFailed} non pubblicano nulla: la richiesta si ferma lì. Ogni richiesta ha un
+ * solo {@linkplain io.app.core.Outcome esito}. La guida completa è in
  * {@code docs/moduli/nucleo-comune.md}.
  *
  * <p>Esempio di aggancio di un modulo. Lo stesso evento può arrivare due volte (ripresa di una
  * richiesta) e può riguardare più componenti (PDF e vocali), quindi prima si controllano stato e
  * canale. Il {@code try} racchiude solo il lavoro del modulo: un errore nel cambio di stato non
  * deve segnare come fallita una richiesta già andata avanti.
+ *
+ * <p>{@code @Async} è obbligatorio: senza, il metodo gira nella transazione appena conclusa e gli
+ * eventi che pubblica non arrivano, quindi il modulo successivo non parte e non compare nessun errore.
  *
  * <pre>{@code
  * @Async

@@ -2,6 +2,6 @@ package io.app.core;
 
 import java.util.UUID;
 
-/** C'è qualcosa da inoltrare: un esito è VALIDATED, appena prodotto o rimesso in coda. */
+/** Richiesta validata (VALIDATED), da inoltrare: per la prima volta o per un nuovo tentativo. */
 public record RequestValidated(UUID requestId) {
 }
