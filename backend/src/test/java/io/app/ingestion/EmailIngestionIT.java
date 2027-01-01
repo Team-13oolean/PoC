@@ -16,8 +16,8 @@ import com.icegreen.greenmail.util.ServerSetupTest;
 import io.app.core.Attachment;
 import io.app.core.InvalidTransitionException;
 import io.app.core.NewAttachment;
-import io.app.core.NewOutcome;
 import io.app.core.NewRequest;
+import io.app.core.Outcome;
 import io.app.core.Request;
 import io.app.core.RequestLogEntry;
 import io.app.core.RequestNotFoundException;
@@ -561,7 +561,8 @@ class EmailIngestionIT {
                     null,
                     null,
                     null,
-                    List.of());
+                    null,
+                    0);
             requests.put(candidateId, request);
             logs.put(candidateId, new CopyOnWriteArrayList<>(
                     List.of(new RequestLogEntry(Instant.now(), null, RequestStatus.RECEIVED, null))));
@@ -603,12 +604,17 @@ class EmailIngestionIT {
         }
 
         @Override
-        public void markValidated(UUID requestId, List<NewOutcome> outcomes) {
+        public void markValidated(UUID requestId, Outcome outcome) {
             throw new UnsupportedOperationException("Non usato nei test di acquisizione");
         }
 
         @Override
-        public void markForwarded(UUID requestId, UUID outcomeId) {
+        public void markNeedsReview(UUID requestId, Outcome outcome) {
+            throw new UnsupportedOperationException("Non usato nei test di acquisizione");
+        }
+
+        @Override
+        public void markForwarded(UUID requestId) {
             throw new UnsupportedOperationException("Non usato nei test di acquisizione");
         }
 
@@ -631,13 +637,14 @@ class EmailIngestionIT {
                     reason,
                     current.extractedText(),
                     current.interpretationJson(),
-                    current.outcomes());
+                    current.outcome(),
+                    current.forwardingAttempts());
             requests.put(requestId, updated);
             logs.get(requestId).add(new RequestLogEntry(Instant.now(), current.status(), RequestStatus.FAILED, reason));
         }
 
         @Override
-        public void markForwardingFailed(UUID requestId, UUID outcomeId, String reason) {
+        public void markForwardingFailed(UUID requestId, String reason) {
             throw new UnsupportedOperationException("Non usato nei test di acquisizione");
         }
 
